@@ -1,0 +1,100 @@
+{
+ "rows": [
+  {
+   "row_idx": 0,
+   "row": {
+    "model_name": "Claude Fable 5.2 (Max)",
+    "organization": "anthropic",
+    "license": "Proprietary",
+    "index_score": 1448.5048975162222,
+    "index_score_ci_lower": 1424.455208830515,
+    "index_score_ci_upper": 1472.5545862019294,
+    "raw_score": null,
+    "raw_score_ci_lower": null,
+    "raw_score_ci_upper": null,
+    "session_count": 15315,
+    "rank": 1,
+    "category": "overall",
+    "leaderboard_publish_date": "2026-12-22"
+   },
+   "truncated_cells": []
+  },
+  {
+   "row_idx": 154,
+   "row": {
+    "model_name": "Claude Fable 5.2 (Max)",
+    "organization": "anthropic",
+    "license": "Proprietary",
+    "index_score": 1484.6301199107795,
+    "index_score_ci_lower": 1448.865615859337,
+    "index_score_ci_upper": 1520.394623962222,
+    "raw_score": null,
+    "raw_score_ci_lower": null,
+    "raw_score_ci_upper": null,
+    "session_count": 4905,
+    "rank": 1,
+    "category": "code",
+    "leaderboard_publish_date": "2026-12-22"
+   },
+   "truncated_cells": []
+  },
+  {
+   "row_idx": 155,
+   "row": {
+    "model_name": "GPT-6.3 Astra (Max)",
+    "organization": "openai",
+    "license": "Proprietary",
+    "index_score": 1427.1616490365116,
+    "index_score_ci_lower": 1385.3206793011955,
+    "index_score_ci_upper": 1469.0026187718277,
+    "raw_score": null,
+    "raw_score_ci_lower": null,
+    "raw_score_ci_upper": null,
+    "session_count": 2983,
+    "rank": 2,
+    "category": "code",
+    "leaderboard_publish_date": "2026-12-22"
+   },
+   "truncated_cells": []
+  },
+  {
+   "row_idx": 157,
+   "row": {
+    "model_name": "Claude Sonnet 5.6 (Max)",
+    "organization": "anthropic",
+    "license": "Proprietary",
+    "index_score": 1390.7666097233528,
+    "index_score_ci_lower": 1333.234994416939,
+    "index_score_ci_upper": 1448.2982250297666,
+    "raw_score": null,
+    "raw_score_ci_lower": null,
+    "raw_score_ci_upper": null,
+    "session_count": 2032,
+    "rank": 4,
+    "category": "code",
+    "leaderboard_publish_date": "2026-12-22"
+   },
+   "truncated_cells": []
+  },
+  {
+   "row_idx": 158,
+   "row": {
+    "model_name": "GPT-6.3 Astra (Medium)",
+    "organization": "openai",
+    "license": "Proprietary",
+    "index_score": 1364.7565273679504,
+    "index_score_ci_lower": 1328.8227905367498,
+    "index_score_ci_upper": 1400.690264199151,
+    "raw_score": null,
+    "raw_score_ci_lower": null,
+    "raw_score_ci_upper": null,
+    "session_count": 1911,
+    "rank": 5,
+    "category": "code",
+    "leaderboard_publish_date": "2026-12-22"
+   },
+   "truncated_cells": []
+  }
+ ],
+ "num_rows_total": 5
+}

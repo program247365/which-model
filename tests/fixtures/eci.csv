@@ -1,0 +1,7 @@
+Model,Display name,eci,eci_ci_low,eci_ci_high,date,Organization,Country (of organization),Model accessibility,Accessibility group,model_versions
+GPT-Ada,GPT-Ada,177.25,172.55,182.73,2026-12-21,OpenAI,United States of America,Limited access,Other,
+Claude Opus 5.6,Claude Opus 5.6,174.7,169.98,180.18,2026-12-21,Anthropic,United States of America,API access,Closed weights,
+GPT-6.3 Astra,GPT-6.3 Astra,174.66,170.54,179.24,2026-12-11,OpenAI,United States of America,API access,Closed weights,
+Claude Fable 5.2,Claude Fable 5.2,172.09,168.64,175.92,2026-11-09,Anthropic,United States of America,API access,Closed weights,
+Gemini 4 Neon,Gemini 4 Neon,170.89,167.62,174.55,2026-11-18,Google DeepMind,United States of America,API access,Closed weights,
+Kimi K3.1 Pro,Kimi K3.1 Pro,161.08,158.81,163.6,2026-10-23,Moonshot,China,Open weights (restricted use),Open weights,

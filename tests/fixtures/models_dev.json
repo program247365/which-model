@@ -1,0 +1,643 @@
+{
+ "anthropic": {
+  "id": "anthropic",
+  "name": "Anthropic",
+  "models": {
+   "claude-opus-5-6": {
+    "id": "claude-opus-5-6",
+    "name": "Claude Opus 5.6",
+    "tool_call": true,
+    "release_date": "2026-12-21",
+    "modalities": {
+     "input": [
+      "text",
+      "image",
+      "pdf"
+     ],
+     "output": [
+      "text"
+     ]
+    },
+    "limit": {
+     "context": 1000000,
+     "output": 128000
+    },
+    "cost": {
+     "input": 4,
+     "output": 20,
+     "cache_read": 0.2,
+     "cache_write": 5
+    }
+   },
+   "claude-sonnet-5-6": {
+    "id": "claude-sonnet-5-6",
+    "name": "Claude Sonnet 5.6",
+    "tool_call": true,
+    "release_date": "2026-12-21",
+    "modalities": {
+     "input": [
+      "text",
+      "image",
+      "pdf"
+     ],
+     "output": [
+      "text"
+     ]
+    },
+    "limit": {
+     "context": 1000000,
+     "output": 128000
+    },
+    "cost": {
+     "input": 2,
+     "output": 10,
+     "cache_read": 0.1,
+     "cache_write": 2.5
+    }
+   },
+   "claude-fable-5-2": {
+    "id": "claude-fable-5-2",
+    "name": "Claude Fable 5.2",
+    "tool_call": true,
+    "release_date": "2026-11-09",
+    "modalities": {
+     "input": [
+      "text",
+      "image",
+      "pdf"
+     ],
+     "output": [
+      "text"
+     ]
+    },
+    "limit": {
+     "context": 1000000,
+     "output": 128000
+    },
+    "cost": {
+     "input": 8,
+     "output": 40,
+     "cache_read": 0.2,
+     "cache_write": 10
+    }
+   },
+   "claude-opus-5-5": {
+    "id": "claude-opus-5-5",
+    "name": "Claude Opus 5.5",
+    "tool_call": true,
+    "release_date": "2026-09-22",
+    "modalities": {
+     "input": [
+      "text",
+      "image",
+      "pdf"
+     ],
+     "output": [
+      "text"
+     ]
+    },
+    "limit": {
+     "context": 1000000,
+     "output": 128000
+    },
+    "cost": {
+     "input": 4,
+     "output": 20,
+     "cache_read": 0.2,
+     "cache_write": 5
+    }
+   }
+  }
+ },
+ "openai": {
+  "id": "openai",
+  "name": "OpenAI",
+  "models": {
+   "gpt-6.3-astra": {
+    "id": "gpt-6.3-astra",
+    "name": "GPT-6.3 Astra",
+    "tool_call": true,
+    "release_date": "2026-12-11",
+    "modalities": {
+     "input": [
+      "text",
+      "image",
+      "pdf",
+      "audio"
+     ],
+     "output": [
+      "text"
+     ]
+    },
+    "limit": {
+     "context": 1050000,
+     "input": 922000,
+     "output": 128000
+    },
+    "cost": {
+     "input": 8,
+     "output": 40,
+     "cache_read": 0.4,
+     "cache_write": 10,
+     "input_audio": 8,
+     "tiers": [
+      {
+       "input": 16,
+       "output": 60,
+       "cache_read": 0.8,
+       "cache_write": 20,
+       "tier": {
+        "type": "context",
+        "size": 272000
+       }
+      }
+     ],
+     "context_over_200k": {
+      "input": 16,
+      "output": 60,
+      "cache_read": 0.8,
+      "cache_write": 20
+     }
+    }
+   },
+   "gpt-6.3-astra-healthcare": {
+    "id": "gpt-6.3-astra-healthcare",
+    "name": "GPT-6.3 Astra Healthcare",
+    "tool_call": true,
+    "release_date": "2026-12-11",
+    "modalities": {
+     "input": [
+      "text",
+      "image",
+      "pdf",
+      "audio"
+     ],
+     "output": [
+      "text"
+     ]
+    },
+    "limit": {
+     "context": 1050000,
+     "input": 922000,
+     "output": 128000
+    },
+    "cost": {
+     "input": 8,
+     "output": 40,
+     "cache_read": 0.4,
+     "cache_write": 10,
+     "tiers": [
+      {
+       "input": 16,
+       "output": 60,
+       "cache_read": 0.8,
+       "cache_write": 20,
+       "tier": {
+        "type": "context",
+        "size": 272000
+       }
+      }
+     ],
+     "context_over_200k": {
+      "input": 16,
+      "output": 60,
+      "cache_read": 0.8,
+      "cache_write": 20
+     }
+    }
+   },
+   "gpt-6.2-astra": {
+    "id": "gpt-6.2-astra",
+    "name": "GPT-6.2 Astra",
+    "tool_call": true,
+    "release_date": "2026-11-17",
+    "modalities": {
+     "input": [
+      "text",
+      "image",
+      "pdf"
+     ],
+     "output": [
+      "text"
+     ]
+    },
+    "limit": {
+     "context": 1050000,
+     "input": 922000,
+     "output": 128000
+    },
+    "cost": {
+     "input": 8,
+     "output": 40,
+     "cache_read": 0.4,
+     "cache_write": 10,
+     "tiers": [
+      {
+       "input": 16,
+       "output": 60,
+       "cache_read": 0.8,
+       "cache_write": 20,
+       "tier": {
+        "type": "context",
+        "size": 272000
+       }
+      }
+     ],
+     "context_over_200k": {
+      "input": 16,
+      "output": 60,
+      "cache_read": 0.8,
+      "cache_write": 20
+     }
+    }
+   },
+   "gpt-6.2-sol": {
+    "id": "gpt-6.2-sol",
+    "name": "GPT-6.2 Sol",
+    "tool_call": true,
+    "release_date": "2026-11-17",
+    "modalities": {
+     "input": [
+      "text",
+      "image",
+      "pdf"
+     ],
+     "output": [
+      "text"
+     ]
+    },
+    "limit": {
+     "context": 1050000,
+     "input": 922000,
+     "output": 128000
+    },
+    "cost": {
+     "input": 2,
+     "output": 10,
+     "cache_read": 0.1,
+     "cache_write": 2.5,
+     "tiers": [
+      {
+       "input": 4,
+       "output": 15,
+       "cache_read": 0.2,
+       "cache_write": 5,
+       "tier": {
+        "type": "context",
+        "size": 272000
+       }
+      }
+     ],
+     "context_over_200k": {
+      "input": 4,
+      "output": 15,
+      "cache_read": 0.2,
+      "cache_write": 5
+     }
+    }
+   },
+   "gpt-image-2": {
+    "id": "gpt-image-2",
+    "name": "gpt-image-2",
+    "tool_call": false,
+    "release_date": "2026-04-21",
+    "modalities": {
+     "input": [
+      "text",
+      "image"
+     ],
+     "output": [
+      "image"
+     ]
+    },
+    "limit": {
+     "context": 0,
+     "input": 0,
+     "output": 0
+    }
+   },
+   "text-embedding-3-small": {
+    "id": "text-embedding-3-small",
+    "name": "text-embedding-3-small",
+    "tool_call": false,
+    "release_date": "2024-01-25",
+    "modalities": {
+     "input": [
+      "text"
+     ],
+     "output": [
+      "text"
+     ]
+    },
+    "limit": {
+     "context": 8191,
+     "output": 1536
+    },
+    "cost": {
+     "input": 0.02,
+     "output": 0
+    }
+   }
+  }
+ },
+ "google": {
+  "id": "google",
+  "name": "Google",
+  "models": {
+   "gemini-4-neon": {
+    "id": "gemini-4-neon",
+    "name": "Gemini 4 Neon",
+    "tool_call": true,
+    "release_date": "2026-11-18",
+    "modalities": {
+     "input": [
+      "text",
+      "image",
+      "video",
+      "audio",
+      "pdf"
+     ],
+     "output": [
+      "text"
+     ]
+    },
+    "limit": {
+     "context": 1048576,
+     "output": 65536
+    },
+    "cost": {
+     "input": 3,
+     "output": 15,
+     "cache_read": 0.15,
+     "input_audio": 3
+    }
+   },
+   "gemini-4-carbon": {
+    "id": "gemini-4-carbon",
+    "name": "Gemini 4 Carbon",
+    "tool_call": true,
+    "release_date": "2026-11-10",
+    "modalities": {
+     "input": [
+      "text",
+      "image",
+      "video",
+      "audio",
+      "pdf"
+     ],
+     "output": [
+      "text"
+     ]
+    },
+    "limit": {
+     "context": 1048576,
+     "output": 32768
+    },
+    "cost": {
+     "input": 4,
+     "output": 20,
+     "cache_read": 0.2,
+     "input_audio": 4
+    }
+   },
+   "gemini-helium": {
+    "id": "gemini-helium",
+    "name": "Gemini Helium",
+    "tool_call": true,
+    "release_date": "2026-12-18",
+    "modalities": {
+     "input": [
+      "text",
+      "image",
+      "video",
+      "audio",
+      "pdf"
+     ],
+     "output": [
+      "text"
+     ]
+    },
+    "limit": {
+     "context": 1048576,
+     "output": 65536
+    },
+    "cost": {
+     "input": 1.5,
+     "output": 7.5,
+     "cache_read": 0.075,
+     "input_audio": 1.5
+    }
+   },
+   "gemini-3.1-flash-tts-preview": {
+    "id": "gemini-3.1-flash-tts-preview",
+    "name": "Gemini 3.1 Flash TTS Preview",
+    "tool_call": false,
+    "release_date": "2026-04-15",
+    "modalities": {
+     "input": [
+      "text"
+     ],
+     "output": [
+      "audio"
+     ]
+    },
+    "limit": {
+     "context": 8192,
+     "output": 16384
+    },
+    "cost": {
+     "input": 1,
+     "output": 20
+    }
+   }
+  }
+ },
+ "xai": {
+  "id": "xai",
+  "name": "SpaceXSI",
+  "models": {
+   "grok-4.7": {
+    "id": "grok-4.7",
+    "name": "Grok 4.7",
+    "tool_call": true,
+    "release_date": "2026-09-21",
+    "modalities": {
+     "input": [
+      "text",
+      "image",
+      "pdf"
+     ],
+     "output": [
+      "text"
+     ]
+    },
+    "limit": {
+     "context": 500000,
+     "output": 500000
+    },
+    "cost": {
+     "input": 2,
+     "output": 6,
+     "cache_read": 0.5,
+     "tiers": [
+      {
+       "input": 4,
+       "output": 12,
+       "cache_read": 1,
+       "tier": {
+        "type": "context",
+        "size": 200000
+       }
+      }
+     ],
+     "context_over_200k": {
+      "input": 4,
+      "output": 12,
+      "cache_read": 1
+     }
+    }
+   }
+  }
+ },
+ "mistral": {
+  "id": "mistral",
+  "name": "Mistral",
+  "models": {
+   "mistral-5-flash": {
+    "id": "mistral-5-flash",
+    "name": "Mistral 5 Flash",
+    "tool_call": true,
+    "release_date": "2026-12-17",
+    "modalities": {
+     "input": [
+      "text",
+      "image",
+      "pdf"
+     ],
+     "output": [
+      "text"
+     ]
+    },
+    "limit": {
+     "context": 1048576,
+     "output": 256000
+    },
+    "cost": {
+     "input": 0.21,
+     "output": 0.6,
+     "cache_read": 0.025
+    }
+   },
+   "zai-glm-5-4": {
+    "id": "zai-glm-5-4",
+    "name": "GLM-5.4",
+    "tool_call": true,
+    "release_date": "2026-11-23",
+    "modalities": {
+     "input": [
+      "text",
+      "image"
+     ],
+     "output": [
+      "text"
+     ]
+    },
+    "limit": {
+     "context": 1048576,
+     "output": 128000
+    },
+    "cost": {
+     "input": 1.4,
+     "output": 4.4,
+     "cache_read": 0.18
+    }
+   }
+  }
+ },
+ "minimax": {
+  "id": "minimax",
+  "name": "MiniMax (minimax.io)",
+  "models": {
+   "MiniMax-M4": {
+    "id": "MiniMax-M4",
+    "name": "MiniMax-M4",
+    "tool_call": true,
+    "release_date": "2026-12-03",
+    "modalities": {
+     "input": [
+      "text",
+      "image",
+      "video"
+     ],
+     "output": [
+      "text"
+     ]
+    },
+    "limit": {
+     "context": 1000000,
+     "output": 262144
+    },
+    "cost": {
+     "input": 0.8,
+     "output": 3.1,
+     "cache_read": 0.05
+    }
+   },
+   "DeepSeek-Flash": {
+    "id": "DeepSeek-Flash",
+    "name": "DeepSeek V4.1 Flash 1214",
+    "tool_call": true,
+    "release_date": "2026-12-14",
+    "modalities": {
+     "input": [
+      "text",
+      "image"
+     ],
+     "output": [
+      "text"
+     ]
+    },
+    "limit": {
+     "context": 1000000,
+     "output": 393216
+    },
+    "cost": {
+     "input": 0.15,
+     "output": 0.6,
+     "cache_read": 0.003
+    }
+   }
+  }
+ },
+ "alibaba": {
+  "id": "alibaba",
+  "name": "Alibaba",
+  "models": {
+   "kimi-k3": {
+    "id": "kimi-k3",
+    "name": "Kimi K3",
+    "tool_call": true,
+    "release_date": "2026-07-16",
+    "modalities": {
+     "input": [
+      "text",
+      "image"
+     ],
+     "output": [
+      "text"
+     ]
+    },
+    "limit": {
+     "context": 1048576,
+     "output": 1048576
+    },
+    "cost": {
+     "input": 3,
+     "output": 15,
+     "cache_read": 0.3,
+     "cache_write": 3
+    }
+   }
+  }
+ }
+}

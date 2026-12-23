@@ -1,0 +1,124 @@
+{
+ "rows": [
+  {
+   "row_idx": 0,
+   "row": {
+    "model_name": "GPT-6.3 Astra (Max)",
+    "organization": "openai",
+    "license": "Proprietary",
+    "rating": 1939.4544139714376,
+    "rating_lower": 1921.2645973200829,
+    "rating_upper": 1957.6442306227927,
+    "variance": 86.13119266761427,
+    "vote_count": 2222,
+    "rank": 1,
+    "category": "overall",
+    "leaderboard_publish_date": "2026-12-21"
+   },
+   "truncated_cells": []
+  },
+  {
+   "row_idx": 2,
+   "row": {
+    "model_name": "Claude Fable 5.2 (xHigh)",
+    "organization": "anthropic",
+    "license": "Proprietary",
+    "rating": 1817.2188773787552,
+    "rating_lower": 1805.2452579066326,
+    "rating_upper": 1829.1924968508783,
+    "variance": 37.32112459226983,
+    "vote_count": 3651,
+    "rank": 3,
+    "category": "overall",
+    "leaderboard_publish_date": "2026-12-21"
+   },
+   "truncated_cells": []
+  },
+  {
+   "row_idx": 5,
+   "row": {
+    "model_name": "Claude Sonnet 5.5 (xHigh)",
+    "organization": "anthropic",
+    "license": "Proprietary",
+    "rating": 1771.2960801777858,
+    "rating_lower": 1763.1210902688845,
+    "rating_upper": 1779.4710700866872,
+    "variance": 17.397156426776657,
+    "vote_count": 8836,
+    "rank": 6,
+    "category": "overall",
+    "leaderboard_publish_date": "2026-12-21"
+   },
+   "truncated_cells": []
+  },
+  {
+   "row_idx": 17,
+   "row": {
+    "model_name": "Claude Sonnet 5.5 (High)",
+    "organization": "anthropic",
+    "license": "Proprietary",
+    "rating": 1710.2415391578147,
+    "rating_lower": 1703.0075603179266,
+    "rating_upper": 1717.4755179977024,
+    "variance": 13.622546094737793,
+    "vote_count": 10943,
+    "rank": 18,
+    "category": "overall",
+    "leaderboard_publish_date": "2026-12-21"
+   },
+   "truncated_cells": []
+  },
+  {
+   "row_idx": 28,
+   "row": {
+    "model_name": "Qwen3.8-Max (0902)",
+    "organization": "alibaba",
+    "license": "Proprietary",
+    "rating": 1667.7991242491557,
+    "rating_lower": 1662.7222501921947,
+    "rating_upper": 1672.8759983061163,
+    "variance": 6.709599501989817,
+    "vote_count": 34938,
+    "rank": 29,
+    "category": "overall",
+    "leaderboard_publish_date": "2026-12-21"
+   },
+   "truncated_cells": []
+  },
+  {
+   "row_idx": 33,
+   "row": {
+    "model_name": "Hy4",
+    "organization": "tencent",
+    "license": "Proprietary",
+    "rating": 1652.0241170914687,
+    "rating_lower": 1643.3902094232399,
+    "rating_upper": 1660.6580247596976,
+    "variance": 19.405222105187292,
+    "vote_count": 6176,
+    "rank": 34,
+    "category": "overall",
+    "leaderboard_publish_date": "2026-12-21"
+   },
+   "truncated_cells": []
+  },
+  {
+   "row_idx": 247,
+   "row": {
+    "model_name": "GPT-6.3 Astra (Max)",
+    "organization": "openai",
+    "license": "Proprietary",
+    "rating": 1939.4544139714376,
+    "rating_lower": 1921.2645973200829,
+    "rating_upper": 1957.6442306227927,
+    "variance": 86.13119266761427,
+    "vote_count": 2222,
+    "rank": 1,
+    "category": "webdev",
+    "leaderboard_publish_date": "2026-12-21"
+   },
+   "truncated_cells": []
+  }
+ ],
+ "num_rows_total": 7
+}
