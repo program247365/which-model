@@ -1,0 +1,6 @@
+# Names that sources spell differently from the model's own maker.
+# Left: the normalized name a source uses. Right: the normalized catalog name.
+# `which-model doctor` lists names that match nothing; add them here.
+"gemini-carbon" = "gemini-4-carbon"
+"gemini-neon" = "gemini-4-neon"
+"gemini-4-helium" = "gemini-helium"
