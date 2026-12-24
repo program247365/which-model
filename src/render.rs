@@ -306,18 +306,22 @@ pub fn names(models: &[Named]) -> String {
     names.join(", ")
 }
 
-/// The models in a launch, saying which of them the public can't use.
-pub fn launched(launch: &Launch, board: &Board) -> String {
-    let name = |m: &Named| match board.catalog.get(&m.key) {
+/// The model's name, saying so if the public can't use it.
+pub fn availability(m: &Named, board: &Board) -> String {
+    match board.catalog.get(&m.key) {
         Some(known) if !is_available(known, board.now) => {
             format!("{} (not generally available)", m.name)
         }
         _ => m.name.clone(),
-    };
+    }
+}
+
+/// The models in a launch, saying which of them the public can't use.
+pub fn launched(launch: &Launch, board: &Board) -> String {
     launch
         .models
         .iter()
-        .map(name)
+        .map(|m| availability(m, board))
         .collect::<Vec<_>>()
         .join(", ")
 }

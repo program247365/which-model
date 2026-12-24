@@ -8,8 +8,11 @@ use crate::claims::{self, Claims};
 use crate::doctor;
 use crate::fetch::{self, Http, Web};
 use crate::names::key;
+use crate::notify;
 use crate::render::{self, Style};
+use crate::schedule;
 use crate::signals::REPORT_DAYS;
+use crate::skill;
 use crate::sources::ALL;
 use crate::tools::{self, Env};
 use crate::tui;
@@ -135,7 +138,16 @@ enum Command {
         /// Accept a source even if it lost most of its rows
         #[arg(long)]
         force: bool,
+        /// Send a macOS notification if something important changed
+        #[arg(long)]
+        notify: bool,
     },
+    /// Refresh in the background, and hear about new models
+    #[command(subcommand)]
+    Schedule(Schedule),
+    /// The skill that teaches coding agents to use this command
+    #[command(subcommand)]
+    Skill(Skill),
     /// Each source's health and age, and names that match no known model
     ///
     /// Exits 1 if a source is failing.
@@ -143,6 +155,26 @@ enum Command {
         #[command(flatten)]
         read: Read,
     },
+}
+
+#[derive(Subcommand)]
+enum Schedule {
+    /// Start a LaunchAgent that runs `refresh --notify`
+    Install {
+        /// How often, such as 30m, 6h or 1d
+        #[arg(long, default_value = "6h")]
+        every: String,
+    },
+    /// Is it scheduled, and did the last run work?
+    Status,
+    /// Stop and remove it
+    Uninstall,
+}
+
+#[derive(Subcommand)]
+enum Skill {
+    /// Copy it into the skills folders of Claude Code and Codex
+    Install,
 }
 
 /// What a command prints, and the code it exits with.
@@ -271,7 +303,16 @@ fn run(cli: Cli) -> Result<Done> {
             with(read);
             show(&ctx, &model)
         }
-        Command::Refresh { force } => refresh(&ctx, force),
+        Command::Refresh { force, notify } => refresh(&ctx, force, notify),
+        Command::Schedule(Schedule::Install { every }) => {
+            Ok(schedule::install(&home()?, schedule::parse_every(&every)?)?.into())
+        }
+        Command::Schedule(Schedule::Status) => Ok(schedule::status(&home()?)?.into()),
+        Command::Schedule(Schedule::Uninstall) => Ok(schedule::uninstall(&home()?)?.into()),
+        Command::Skill(Skill::Install) => {
+            let env = environment()?;
+            Ok(skill::install(&[env.claude_dir, env.codex_dir])?.into())
+        }
         Command::Doctor { read } => {
             with(read);
             let board = ctx.board()?;
@@ -508,7 +549,7 @@ fn suggestions(wanted: &str, catalog: &Catalog) -> Vec<String> {
     names
 }
 
-fn refresh(ctx: &Context, force: bool) -> Result<Done> {
+fn refresh(ctx: &Context, force: bool, notify: bool) -> Result<Done> {
     let started = std::time::Instant::now();
     let sources = ALL.iter().collect();
     let done = fetch::start(&ctx.cache, Arc::new(Web::new()), sources, ctx.now, force);
@@ -529,6 +570,14 @@ fn refresh(ctx: &Context, force: bool) -> Result<Done> {
     if !failed.is_empty() {
         failed.sort();
         text += &format!("These kept their last good data:\n{}\n", failed.join("\n"));
+    }
+    if notify {
+        let facts = tools::inspect(&environment()?, &ctx.cache, ctx.now);
+        let report = check::evaluate(&facts, &board);
+        let send = |message: &str| notify::send("/usr/bin/osascript".as_ref(), message);
+        for message in notify::run(&ctx.cache, &board, &report, send)? {
+            text += &format!("Notified: {message}\n");
+        }
     }
     Ok(Done {
         text,
