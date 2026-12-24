@@ -127,7 +127,7 @@ fn age_in_days(date: Date, now: Timestamp) -> i64 {
 }
 
 /// Open to anyone with an API key or the weights, and actually released.
-fn is_available(m: &Known, now: Timestamp) -> bool {
+pub fn is_available(m: &Known, now: Timestamp) -> bool {
     let closed = ["Limited access", "Unreleased", "Hosted access (no API)"];
     let rumored = m.only_listed && m.lab.is_some();
     !rumored
@@ -266,7 +266,7 @@ impl Board {
                 _ => None,
             })
             .collect();
-        posts.sort_by(|a, b| b.1.at.cmp(&a.1.at));
+        posts.sort_by_key(|(_, p)| std::cmp::Reverse(p.at));
         posts
     }
 

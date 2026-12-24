@@ -175,7 +175,7 @@ fn accumulate(new: Vec<Post>, old: Option<&Payload>, now: Timestamp) -> Vec<Post
         posts.extend(missing.cloned());
     }
     posts.retain(|p| within(p, KEEP_FETCHED_POSTS_DAYS));
-    posts.sort_by(|a, b| b.at.cmp(&a.at));
+    posts.sort_by_key(|p| std::cmp::Reverse(p.at));
     posts
 }
 
