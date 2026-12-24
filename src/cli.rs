@@ -362,6 +362,7 @@ fn top(ctx: &Context, purpose: Purpose, open: bool, limit: usize) -> Result<Done
         "ranking": standings.ranking,
         "ranked_by": if fallback.is_some() || purpose == Purpose::Overall { "overall" } else { "coding" },
         "too_new": board.too_new,
+        "unlisted": board.unlisted,
         "sources": board.sources.iter().filter(|s| s.votes.is_some()).collect::<Vec<_>>(),
     });
     ctx.print(&board, fields, |b, style| {

@@ -145,6 +145,20 @@ fn unknown_names_are_reported() {
 }
 
 #[test]
+fn a_strong_model_no_catalog_lists_is_named_not_ranked() {
+    let (_d, cache) = seeded();
+    assert!(Board::load(&cache, now()).unlisted.is_empty());
+    let Some(Payload::Models(mut m)) = cache.load("models-dev").unwrap().payload else {
+        panic!()
+    };
+    m.retain(|m| m.id != "kimi-k3-2-flash");
+    put(&cache, "models-dev", Payload::Models(m));
+    let b = Board::load(&cache, now());
+    assert_eq!(b.unlisted, ["kimi-k3-2-flash"]);
+    assert!(b.coding.ranking.iter().all(|r| r.key != "kimi-k3-2-flash"));
+}
+
+#[test]
 fn an_empty_cache_is_an_empty_board() {
     let dir = tempfile::tempdir().unwrap();
     let b = Board::load(&Cache::new(dir.path().into()), now());

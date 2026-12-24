@@ -109,6 +109,9 @@ pub struct Board {
     pub sources: Vec<Health>,
     /// Scored names that no catalog knows, with the source that used them.
     pub unmatched: Vec<(String, &'static str)>,
+    /// The unmatched names that would rank in the top ten. Without a catalog
+    /// entry, nothing shows that they are released.
+    pub unlisted: Vec<String>,
     tests: Vec<CodingSource>,
     eci: BTreeMap<String, ScoreRow>,
     eci_votes: bool,
@@ -217,6 +220,7 @@ impl Board {
             trending,
             sources,
             unmatched: Vec::new(),
+            unlisted: Vec::new(),
             tests,
             eci,
             eci_votes,
@@ -232,6 +236,7 @@ impl Board {
             .filter(|(_, key, _)| board.catalog.get(key).is_none())
             .map(|(title, _, row)| (row.name.clone(), title))
             .collect();
+        board.unlisted = board.find_unlisted();
         let items = board.items();
         let launches = signals::launches(&items, &board.catalog);
         let rumors = signals::rumors(&items, &board.catalog, &board.in_binary, now);
@@ -457,6 +462,28 @@ impl Board {
                 .count(),
             scores: coding.chain(overall).collect(),
         }
+    }
+
+    fn find_unlisted(&self) -> Vec<String> {
+        let voting = self.voting();
+        let tables: Vec<Table> = voting.iter().map(|t| t.table()).collect();
+        let result = rank::rank(
+            &tables.iter().collect::<Vec<_>>(),
+            &self.eci_table(),
+            |key| self.catalog.get(key).is_none() || self.is_candidate(key, false),
+        );
+        let name = |key: &str| {
+            voting
+                .iter()
+                .find_map(|t| Some(t.best.get(key)?.name.clone()))
+        };
+        result
+            .ranked
+            .iter()
+            .take(10)
+            .filter(|r| self.catalog.get(&r.key).is_none())
+            .filter_map(|r| name(&r.key))
+            .collect()
     }
 
     fn find_too_new(&self) -> Vec<Row> {

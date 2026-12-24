@@ -261,6 +261,16 @@ pub fn top(board: &Board, standings: &Standings, what: &str, limit: usize, style
         let names: Vec<&str> = names.iter().map(String::as_str).collect();
         out.push_str(&wrap(&format!("Too new to call: {}.", list(&names)), ""));
     }
+    if !board.unlisted.is_empty() {
+        let names: Vec<&str> = board.unlisted.iter().map(String::as_str).collect();
+        out.push_str(&wrap(
+            &format!(
+                "Scores well, but no catalog shows it is released: {}.",
+                list(&names)
+            ),
+            "",
+        ));
+    }
     out.push_str(&freshness(board, style));
     out
 }
