@@ -75,6 +75,7 @@ struct DevModel {
     release_date: Option<String>,
     #[serde(default)]
     tool_call: bool,
+    open_weights: Option<bool>,
     modalities: Option<Modalities>,
     limit: Option<Limit>,
     cost: Option<Cost>,
@@ -120,6 +121,7 @@ pub fn parse_models_dev(bodies: &[Vec<u8>]) -> Result<Payload> {
                 input_price: m.cost.as_ref().and_then(|c| c.input),
                 output_price: m.cost.as_ref().and_then(|c| c.output),
                 context: m.limit.and_then(|l| l.context),
+                open_weights: m.open_weights,
             });
         }
     }
@@ -144,6 +146,7 @@ struct Listed {
     pricing: Option<Pricing>,
     #[serde(default)]
     supported_parameters: Vec<String>,
+    is_open_weight: Option<bool>,
 }
 
 #[derive(Deserialize)]
@@ -179,6 +182,7 @@ pub fn parse_openrouter(bodies: &[Vec<u8>]) -> Result<Payload> {
                 input_price: per_million(input),
                 output_price: per_million(output_price),
                 context: m.context_length,
+                open_weights: m.is_open_weight,
             }
         })
         .collect();

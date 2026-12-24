@@ -1,5 +1,7 @@
+pub mod board;
 pub mod cache;
 pub mod catalog;
+pub mod claims;
 pub mod fetch;
 pub mod names;
 pub mod rank;

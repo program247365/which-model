@@ -82,9 +82,20 @@ pub fn find_models(text: &str, catalog: &Catalog) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     let mut at = 0;
     while at < words.len() {
+        if !catalog.has_family(leading_word(words[at])) {
+            at += 1;
+            continue;
+        }
         // The longest run of words that is a name wins: "GPT-6.3 Astra", not "GPT-6.3".
         let longest = (1..=7.min(words.len() - at)).rev().find_map(|n| {
-            let keys = named(&key(&words[at..at + n].join(" ")), catalog);
+            let phrase = words[at..at + n].join(" ");
+            // A one-word name such as "Ergo" is too ordinary to trust in prose.
+            let ordinary = phrase.chars().all(char::is_alphabetic);
+            let keys = if ordinary {
+                Vec::new()
+            } else {
+                named(&key(&phrase), catalog)
+            };
             (!keys.is_empty()).then_some((n, keys))
         });
         let Some((n, keys)) = longest else {
@@ -110,14 +121,21 @@ pub fn find_models(text: &str, catalog: &Catalog) -> Vec<String> {
     found
 }
 
+/// The letters a name opens with: "GPT" in "GPT‑6.3", "Qwen" in "Qwen4".
+pub fn leading_word(text: &str) -> &str {
+    let end = text
+        .find(|c: char| !c.is_ascii_alphabetic())
+        .unwrap_or(text.len());
+    &text[..end]
+}
+
 static BARE_VERSION: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[a-z]+(-\d{1,2}){1,2}$").unwrap());
 
 /// The models a normalized phrase names. A bare version such as "gpt-6-3"
 /// stands for its models when there are only one or two of them.
 fn named(key: &str, catalog: &Catalog) -> Vec<String> {
-    // A one-word name such as "Ergo" is too ordinary to trust in prose.
-    if key.contains('-') && catalog.get(key).is_some() {
+    if catalog.get(key).is_some() {
         return vec![key.to_string()];
     }
     if !BARE_VERSION.is_match(key) {
@@ -215,6 +233,7 @@ pub fn find_unknown(title: &str, catalog: &Catalog) -> Vec<Candidate> {
             let new_codename = codename.filter(|w| {
                 *w == "Next"
                     || (known_codename.is_none()
+                        && !is_pun(catalog, family.lab, &w.to_lowercase())
                         && !NOT_CODENAMES.contains(&format!(" {} ", w.to_lowercase()))
                         && !is_title_case(title, c.get(0).unwrap().range()))
             });
@@ -252,15 +271,20 @@ pub fn find_unknown(title: &str, catalog: &Catalog) -> Vec<Candidate> {
 
 fn parse_version(text: &str) -> (u32, u32) {
     let (major, minor) = text.split_once('.').unwrap_or((text, "0"));
-    (major.parse().unwrap_or(0), minor.parse().unwrap_or(0))
+    (major.parse().unwrap_or(0), parse_minor(minor).unwrap_or(0))
+}
+
+/// Grok 4.20 came before Grok 4.3: a trailing zero marks a decimal.
+fn parse_minor(text: &str) -> Option<u32> {
+    let digits = text.trim_end_matches('0');
+    if digits.is_empty() { "0" } else { digits }.parse().ok()
 }
 
 /// The version in the rest of a key: "6-3-astra" is 6.3. Longer numbers are dates.
 fn version_of(rest: &str) -> Option<(u32, u32)> {
-    let mut numbers = rest
-        .split('-')
-        .map(|w| w.parse::<u32>().ok().filter(|n| *n < 100));
-    Some((numbers.next()??, numbers.next().flatten().unwrap_or(0)))
+    let mut words = rest.split('-').take_while(|w| w.len() <= 2);
+    let major = words.next()?.parse().ok()?;
+    Some((major, words.next().and_then(parse_minor).unwrap_or(0)))
 }
 
 fn newest_version(line: &str, catalog: &Catalog) -> Option<(u32, u32)> {
@@ -274,6 +298,15 @@ fn has_word(catalog: &Catalog, lab: Lab, word: &str) -> bool {
     catalog
         .iter()
         .any(|m| m.lab == Some(lab) && m.key.split('-').any(|w| w == word))
+}
+
+/// "Astraturfing" plays on Astra. It isn't the next codename.
+fn is_pun(catalog: &Catalog, lab: Lab, word: &str) -> bool {
+    catalog
+        .iter()
+        .filter(|m| m.lab == Some(lab))
+        .flat_map(|m| m.key.split('-'))
+        .any(|w| w.len() >= 4 && word.len() > w.len() && word.starts_with(w))
 }
 
 /// In "A Headline Written Like This" a capital letter doesn't mark a name.
@@ -324,6 +357,7 @@ pub(crate) mod tests {
             output_price: None,
             context: None,
             general: !id.contains("healthcare"),
+            open_weights: None,
         };
         Catalog::build(
             &[
@@ -367,6 +401,7 @@ pub(crate) mod tests {
                 model("gemini-4-neon", "Gemini 4 Neon", "Google", "2026-11-18"),
                 model("gemini-helium", "Gemini Helium", "Google", "2026-12-18"),
                 model("grok-4.7", "Grok 4.7", "xAI", "2026-09-21"),
+                model("grok-4.20", "Grok 4.20", "xAI", "2026-02-17"),
                 model(
                     "mistral-5-flash",
                     "Mistral 5 Flash",
@@ -462,6 +497,13 @@ pub(crate) mod tests {
             ["GPT-Ada"]
         );
         assert_eq!(find_unknown("Is Grok 4.8 out?", &c)[0].lab, Lab::Xai);
+    }
+
+    #[test]
+    fn a_pun_on_a_codename_is_not_a_model() {
+        let c = catalog();
+        assert!(find_unknown("GPT-6.3 Astraturfing", &c).is_empty());
+        assert!(find_unknown("Grok 4.6 was better", &c).is_empty());
     }
 
     #[test]

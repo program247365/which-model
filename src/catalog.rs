@@ -1,11 +1,11 @@
 //! One catalog of known models, merged from every source that lists them.
 
-use crate::names::key;
+use crate::names::{key, leading_word};
 use crate::sources::{Model, ScoreRow};
 use jiff::civil::Date;
 use jiff::Timestamp;
 use serde::Serialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 /// The labs whose own announcements the app follows.
 #[derive(
@@ -61,6 +61,7 @@ pub struct Known {
     pub output_price: Option<f64>,
     pub context: Option<u64>,
     pub general: bool,
+    pub open_weights: Option<bool>,
     /// Epoch's note on who can use it.
     pub access: Option<String>,
     /// Listed only by a marketplace: no maker catalog or tester has it yet.
@@ -71,7 +72,7 @@ fn known(m: &Model, only_listed: bool) -> Known {
     Known {
         key: key(&m.id),
         id: m.id.clone(),
-        name: m.name.clone(),
+        name: m.name.trim_end_matches(" (latest)").to_string(),
         lab: Lab::from_org(&m.vendor),
         vendor: m.vendor.clone(),
         released: m.released,
@@ -80,6 +81,7 @@ fn known(m: &Model, only_listed: bool) -> Known {
         output_price: m.output_price,
         context: m.context,
         general: m.general,
+        open_weights: m.open_weights,
         access: None,
         only_listed,
     }
@@ -88,6 +90,7 @@ fn known(m: &Model, only_listed: bool) -> Known {
 #[derive(Clone, Debug, Default)]
 pub struct Catalog {
     models: BTreeMap<String, Known>,
+    families: HashSet<String>,
 }
 
 impl Catalog {
@@ -115,15 +118,32 @@ impl Catalog {
                     output_price: None,
                     context: None,
                     general: true,
+                    open_weights: None,
                     access: None,
                     only_listed: false,
                 }
             });
             entry.released = entry.released.or(row.released);
+            entry.open_weights = entry.open_weights.or_else(|| {
+                let access = row.access.as_deref()?;
+                Some(access.starts_with("Open weights"))
+            });
             entry.access = row.access.clone();
             entry.only_listed = false;
         }
-        Catalog { models }
+        let families = models
+            .values()
+            .flat_map(|m| [leading_word(&m.key), leading_word(&m.name)])
+            .map(str::to_lowercase)
+            .chain(["claude".to_string()])
+            .collect();
+        Catalog { models, families }
+    }
+
+    /// Whether any model's name opens with this word. A quick way to rule out
+    /// most of a text before looking for names in it.
+    pub fn has_family(&self, word: &str) -> bool {
+        self.families.contains(&word.to_ascii_lowercase())
     }
 
     pub fn get(&self, key: &str) -> Option<&Known> {
@@ -152,6 +172,7 @@ mod tests {
             output_price: None,
             context: None,
             general: true,
+            open_weights: None,
         }
     }
 

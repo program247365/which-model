@@ -39,6 +39,7 @@ pub struct Launch {
     pub models: Vec<Named>,
     pub title: String,
     pub url: String,
+    pub summary: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -209,6 +210,7 @@ pub fn launches(items: &[Item], catalog: &Catalog) -> Vec<Launch> {
                 models: vec![pick.named],
                 title: pick.post.title.clone(),
                 url: pick.post.url.clone(),
+                summary: pick.post.summary.clone(),
             }),
         }
     }
@@ -268,8 +270,11 @@ pub fn rumors(
         let known = find_models(&post.title, catalog)
             .into_iter()
             .filter_map(|key| {
-                let m = catalog.get(&key)?;
+                let m = catalog.get(&key).filter(|m| m.general)?;
                 let stage = if m.only_listed {
+                    if days_between(m.listed_at?, now) > RUMOR_DAYS {
+                        return None;
+                    }
                     Stage::Listed
                 } else {
                     let released = m.released?;
@@ -377,15 +382,15 @@ fn name_from_id(id: &str) -> String {
     name
 }
 
-const REPORT_DAYS: i64 = 35;
+pub const REPORT_DAYS: i64 = 35;
 const REPORT_POINTS: u32 = 20;
 
 /// Posts by people using or independently testing released models, newest first.
-pub fn reports(items: &[Item], catalog: &Catalog, now: Timestamp) -> Vec<Report> {
+pub fn reports(items: &[Item], catalog: &Catalog, now: Timestamp, days: i64) -> Vec<Report> {
     let mut by_link: BTreeMap<String, Report> = BTreeMap::new();
     for item in items {
         let post = item.post;
-        if days_between(post.at, now) > REPORT_DAYS {
+        if days_between(post.at, now) > days {
             continue;
         }
         let source = match item.outlet {
@@ -709,6 +714,7 @@ mod tests {
             output_price: None,
             context: None,
             general: true,
+            open_weights: None,
         };
         let c = |m: &Model| Catalog::build(&[], std::slice::from_ref(m), &[]);
         let r = rumors(&[], &c(&listed), &[], now());
@@ -716,8 +722,15 @@ mod tests {
             (r[0].stage, r[0].first_source.as_str()),
             (Stage::Listed, "OpenRouter")
         );
+        // Talk about a model that has been listed for months isn't a rumor.
+        let talk = [(HN, post("Grok 4.8 is odd", "https://a.com/1", "2026-12-20"))];
+        assert_eq!(rumors(&items(&talk), &c(&listed), &[], now()).len(), 1);
         listed.listed_at = Some("2026-01-01T00:00:00Z".parse().unwrap());
-        assert!(rumors(&[], &c(&listed), &[], now()).is_empty());
+        assert!(rumors(&items(&talk), &c(&listed), &[], now()).is_empty());
+        // Nor is a music or image model a coding model.
+        listed.listed_at = Some("2026-12-22T00:00:00Z".parse().unwrap());
+        listed.general = false;
+        assert!(rumors(&items(&talk), &c(&listed), &[], now()).is_empty());
     }
 
     #[test]
@@ -774,7 +787,7 @@ mod tests {
             ),
             (Outlet::Writer("micjm"), essay),
         ];
-        let r = reports(&items(&p), &catalog(), now());
+        let r = reports(&items(&p), &catalog(), now(), REPORT_DAYS);
         let got: Vec<_> = r
             .iter()
             .map(|r| (r.source.as_str(), r.title.as_str(), r.points))

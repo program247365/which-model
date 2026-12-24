@@ -82,6 +82,7 @@ pub struct Model {
     pub context: Option<u64>,
     /// A text model that can use tools, and not a specialised variant.
     pub general: bool,
+    pub open_weights: Option<bool>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
