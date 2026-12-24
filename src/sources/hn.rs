@@ -6,22 +6,25 @@ use super::*;
 use anyhow::{bail, Result};
 use std::collections::HashSet;
 
-const FAMILIES: [&str; 14] = [
-    "GPT", "Opus", "Sonnet", "Haiku", "Fable", "Gemini", "Grok", "Mistral", "DeepSeek", "Kimi",
-    "Qwen", "GLM", "MiniMax", "Muse",
+/// Any one of the words has to match. Two broad searches rather than one per
+/// family: response times vary from half a second to ten, so fewer is faster.
+const SEARCHES: [&str; 2] = [
+    "GPT%20Opus%20Sonnet%20Haiku%20Fable%20Gemini%20Grok%20Mistral",
+    "DeepSeek%20Kimi%20Qwen%20GLM%20MiniMax%20Muse",
 ];
 
 /// Stories from the last 60 days with 3 or more points. The floor drops the
 /// posts nobody else thought worth a vote.
 pub fn urls(now: Timestamp) -> Vec<String> {
     let since = now.as_second() - 60 * 86_400;
-    FAMILIES
+    SEARCHES
         .iter()
-        .map(|family| {
+        .map(|words| {
             format!(
-                "https://hn.algolia.com/api/v1/search_by_date?query={family}&tags=story\
-                 &hitsPerPage=1000&typoTolerance=false&restrictSearchableAttributes=title\
-                 &attributesToHighlight=&attributesToRetrieve=title,url,points,num_comments,created_at_i\
+                "https://hn.algolia.com/api/v1/search_by_date?query={words}&optionalWords={words}\
+                 &tags=story&hitsPerPage=1000&typoTolerance=false\
+                 &restrictSearchableAttributes=title&attributesToHighlight=\
+                 &attributesToRetrieve=title,url,points,num_comments,created_at_i\
                  &numericFilters=created_at_i%3E{since},points%3E%3D3"
             )
         })
@@ -106,10 +109,11 @@ mod tests {
     fn queries_cover_every_tracked_family() {
         let urls = urls("2026-12-23T00:00:00Z".parse().unwrap());
         for family in ["GPT", "Opus", "Gemini", "Grok", "Mistral", "DeepSeek"] {
-            assert!(
-                urls.iter().any(|u| u.contains(&format!("query={family}&"))),
-                "{family}"
-            );
+            assert!(urls.iter().any(|u| u.contains(family)), "{family}");
+        }
+        for url in &urls {
+            let words = |field: &str| url.split(field).nth(1).unwrap().split('&').next();
+            assert_eq!(words("?query="), words("&optionalWords="));
         }
         assert!(urls
             .iter()

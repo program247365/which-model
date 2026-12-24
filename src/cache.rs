@@ -13,7 +13,7 @@ const SCHEMA: u32 = 1;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Entry {
-    schema: u32,
+    pub(crate) schema: u32,
     /// Last time the source was confirmed good.
     pub fetched_at: Option<Timestamp>,
     pub attempted_at: Timestamp,
