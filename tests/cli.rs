@@ -156,6 +156,59 @@ fn nothing_cached_and_offline_says_so() {
 }
 
 #[test]
+fn stale_data_in_a_folder_we_cannot_write_is_still_shown() {
+    use std::os::unix::fs::PermissionsExt;
+    let home = Home::seeded();
+    let allow = |mode| {
+        std::fs::set_permissions(home.cache().dir, std::fs::Permissions::from_mode(mode)).unwrap()
+    };
+    allow(0o555);
+    let out = home
+        .command(&["top", "--json"])
+        .env("WHICH_MODEL_NOW", "2026-12-24T03:00:00Z")
+        // Nothing listens here, so no request leaves the machine.
+        .env("ALL_PROXY", "http://127.0.0.1:1")
+        .env("HTTPS_PROXY", "http://127.0.0.1:1")
+        .output()
+        .unwrap();
+    allow(0o755);
+    let err = String::from_utf8(out.stderr).unwrap();
+    assert_eq!(out.status.code(), Some(0), "{err}");
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["updated_at"], "2026-12-23T17:48:00Z");
+}
+
+#[test]
+fn a_launch_that_only_a_marketplace_lists_is_not_called_closed() {
+    let home = Home::seeded();
+    let Some(Payload::Models(m)) = home.cache().load("models-dev").unwrap().payload else {
+        panic!()
+    };
+    let mut new = m
+        .iter()
+        .find(|m| m.id == "claude-opus-5-6")
+        .unwrap()
+        .clone();
+    new.id = "anthropic/claude-opus-5.7".into();
+    new.name = "Claude Opus 5.7".into();
+    new.released = None;
+    new.listed_at = Some(now());
+    put(&home.cache(), "openrouter", Payload::Models(vec![new]));
+    let news = post(
+        "Introducing Claude Opus 5.7",
+        "https://www.anthropic.com/57",
+        "2026-12-23",
+        None,
+    );
+    put(&home.cache(), "anthropic-news", Payload::Posts(vec![news]));
+    let (out, _, _) = home.run(&["news", "--offline"]);
+    assert!(out.contains("Claude Opus 5.7"), "{out}");
+    assert!(!out.contains("not generally available"), "{out}");
+    let (out, _, _) = home.run(&["show", "opus 5.7", "--offline"]);
+    assert!(!out.contains("unconfirmed"), "{out}");
+}
+
+#[test]
 fn news_lists_launches_and_all_posts() {
     let home = Home::seeded();
     let (out, _, code) = home.run(&["news", "--offline"]);

@@ -345,7 +345,8 @@ impl Context {
                     eprint!("\r\u{1b}[K");
                 }
                 let board = Board::load(&self.cache, self.now);
-                doctor::record_first_seen(&self.cache, &board)?;
+                // A cache we can't write to can still be read.
+                let _ = doctor::record_first_seen(&self.cache, &board);
             }
         }
         let board = Board::load(&self.cache, self.now);

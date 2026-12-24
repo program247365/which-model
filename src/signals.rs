@@ -1,7 +1,7 @@
 //! Launches, rumors and hands-on reports: posts sorted by what they tell you.
 //! None of them affect the ranking.
 
-use crate::catalog::{Catalog, Lab};
+use crate::catalog::{Catalog, Known, Lab};
 use crate::names::{find_models, find_unknown, is_newer_than_known, key};
 use crate::sources::Post;
 use jiff::civil::Date;
@@ -142,6 +142,11 @@ fn reads_like_an_announcement(title: &str, name: &str) -> bool {
             .starts_with(name)
 }
 
+/// A marketplace listing says nothing about a release. The lab's own post does.
+fn is_announced(m: &Known, item: &Item) -> bool {
+    m.only_listed && m.general && reads_like_an_announcement(&item.post.title, &m.name)
+}
+
 /// One row per launch post, newest first. Each model appears once, under the
 /// post that best announces it.
 pub fn launches(items: &[Item], catalog: &Catalog) -> Vec<Launch> {
@@ -163,7 +168,11 @@ pub fn launches(items: &[Item], catalog: &Catalog) -> Vec<Launch> {
             .chain(find_models(&post.url, catalog));
         let known = in_text.filter_map(|key| {
             let m = catalog.get(&key)?;
-            let released = m.released?;
+            let released = if is_announced(m, item) {
+                utc_date(item.post.at)
+            } else {
+                m.released?
+            };
             (m.lab == Some(lab) && m.general && announces(item, released))
                 .then(|| (m.key.clone(), m.name.clone(), released))
         });
@@ -261,6 +270,11 @@ pub fn rumors(
                         .into_iter()
                         .map(|c| c.key),
                 );
+                confirmed.extend(
+                    find_models(&post.title, catalog)
+                        .into_iter()
+                        .filter(|key| catalog.get(key).is_some_and(|m| is_announced(m, item))),
+                );
                 continue;
             }
         };
@@ -320,12 +334,16 @@ pub fn rumors(
         });
     }
 
+    // "opus-5-fast" is a variant of Opus 5, and so is a dated "opus-5-0801".
+    // "opus-5-7" is a new model.
+    let is_version = |word: &str| word.len() <= 2 && word.bytes().all(|b| b.is_ascii_digit());
     let variant_of_released = |key: &str| {
         catalog.iter().any(|m| {
             !m.only_listed
                 && key
                     .strip_prefix(m.key.as_str())
-                    .is_some_and(|rest| rest.starts_with('-'))
+                    .and_then(|rest| rest.strip_prefix('-'))
+                    .is_some_and(|rest| !rest.split('-').next().is_some_and(is_version))
         })
     };
     for m in catalog.iter() {
@@ -751,6 +769,77 @@ mod tests {
         listed.listed_at = Some("2026-12-22T00:00:00Z".parse().unwrap());
         listed.general = false;
         assert!(rumors(&items(&talk), &c(&listed), &[], now()).is_empty());
+    }
+
+    fn listed(id: &str, name: &str) -> Model {
+        Model {
+            id: id.into(),
+            name: name.into(),
+            vendor: "Anthropic".into(),
+            released: None,
+            listed_at: Some("2026-12-22T00:00:00Z".parse().unwrap()),
+            input_price: None,
+            output_price: None,
+            context: None,
+            general: true,
+            open_weights: None,
+        }
+    }
+
+    fn released(id: &str, name: &str) -> Model {
+        Model {
+            released: Some(jiff::civil::date(2026, 7, 1)),
+            listed_at: None,
+            ..listed(id, name)
+        }
+    }
+
+    #[test]
+    fn a_listed_point_release_is_news_but_a_variant_is_not() {
+        let makers = [released("claude-opus-5", "Claude Opus 5")];
+        let market = [
+            listed("anthropic/claude-opus-5.7", "Claude Opus 5.7"),
+            listed("anthropic/claude-opus-5-turbo", "Claude Opus 5 Turbo"),
+        ];
+        let c = Catalog::build(&makers, &market, &[]);
+        let names: Vec<_> = rumors(&[], &c, &[], now())
+            .into_iter()
+            .map(|r| r.name)
+            .collect();
+        assert_eq!(names, ["Claude Opus 5.7"]);
+    }
+
+    #[test]
+    fn a_listing_does_not_hide_the_labs_own_announcement() {
+        let makers = [released("claude-opus-5", "Claude Opus 5")];
+        let market = [listed("anthropic/claude-opus-5.7", "Claude Opus 5.7")];
+        let c = Catalog::build(&makers, &market, &[]);
+        let p = [
+            (
+                ANTHROPIC,
+                post("Introducing Claude Opus 5.7", "https://a/57", "2026-12-23"),
+            ),
+            (
+                TC,
+                post("Claude Opus 5.7 spotted", "https://tc/1", "2026-12-20"),
+            ),
+        ];
+        let l = launches(&items(&p), &c);
+        assert_eq!(l.len(), 1);
+        assert_eq!(l[0].models[0].name, "Claude Opus 5.7");
+        assert_eq!(l[0].date, jiff::civil::date(2026, 12, 23));
+        assert!(rumors(&items(&p), &c, &[], now()).is_empty());
+        // A customer story is no announcement.
+        let p = [(
+            ANTHROPIC,
+            post(
+                "How Acme uses Claude Opus 5.7",
+                "https://a/acme",
+                "2026-12-23",
+            ),
+        )];
+        assert!(launches(&items(&p), &c).is_empty());
+        assert_eq!(rumors(&items(&p), &c, &[], now()).len(), 1);
     }
 
     #[test]

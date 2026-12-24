@@ -362,3 +362,9 @@ README's structure (it must open with a real recording of the dashboard).
   leaves alone a skill file it didn't write.
 - **The LaunchAgent keeps the PATH from install time**, because launchd's own
   doesn't include the folder where Claude Code is often installed.
+- **A lab's own post outranks a marketplace listing.** A model that only
+  OpenRouter lists counts as launched once its lab announces it.
+- **Using a model too new to rank is fine.** `check` doesn't compare it, because
+  one early score is too little to send anyone back to an older model.
+- **"Up to date" needs a version check from the last 7 days.** Older than that,
+  `check` says it couldn't tell.

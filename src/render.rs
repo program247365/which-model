@@ -326,7 +326,8 @@ pub fn names(models: &[Named]) -> String {
 /// The model's name, saying so if the public can't use it.
 pub fn availability(m: &Named, board: &Board) -> String {
     match board.catalog.get(&m.key) {
-        Some(known) if !is_available(known, board.now) => {
+        // A marketplace listing alone doesn't tell who can use it.
+        Some(known) if !known.only_listed && !is_available(known, board.now) => {
             format!("{} (not generally available)", m.name)
         }
         _ => m.name.clone(),
@@ -573,7 +574,9 @@ fn standing(row: &Row, model: &Known, board: &Board) -> String {
         return format!("#{} of {of} for coding; {beaten}.", place + 1);
     }
     let access = model.access.as_deref().unwrap_or_default();
-    if model.only_listed {
+    if model.only_listed && board.launch_of(&model.key).is_some() {
+        "Not ranked: announced, but only OpenRouter lists it so far.".to_string()
+    } else if model.only_listed {
         "Not ranked: listed on OpenRouter only, so unconfirmed.".to_string()
     } else if ["Limited access", "Unreleased", "Hosted access (no API)"].contains(&access) {
         format!(

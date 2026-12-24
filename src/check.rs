@@ -2,7 +2,7 @@
 
 use crate::board::Board;
 use crate::names::key;
-use crate::render::{list, local_day};
+use crate::render::{ago, list, local_day};
 use crate::tools::{is_older, Tool, ToolFacts};
 use serde::Serialize;
 use std::cmp::Ordering;
@@ -97,6 +97,22 @@ fn overall(facts: &[ToolFacts], board: &Board) -> String {
     }
 }
 
+const VERSION_DAYS: i64 = 7;
+
+/// Why the newest version we know of may no longer be the newest.
+fn outdated_check(tool: Tool, board: &Board) -> Option<String> {
+    let id = match tool {
+        Tool::ClaudeCode => "claude-code-npm",
+        Tool::Codex => "codex-npm",
+    };
+    let checked = board.sources.iter().find(|s| s.id == id)?.fetched_at?;
+    let age = board.now.as_second() - checked.as_second();
+    (age > VERSION_DAYS * 86_400).then(|| {
+        let ago = ago(checked, board.now);
+        format!("the newest version was last checked {ago}")
+    })
+}
+
 fn tool(f: &ToolFacts, board: &Board) -> ToolReport {
     let (mut notes, mut fixes) = (Vec::new(), Vec::new());
     let (mut behind, mut unknown, mut tied) = (false, false, false);
@@ -108,7 +124,12 @@ fn tool(f: &ToolFacts, board: &Board) -> ToolReport {
             notes.push(format!("{latest} is available"));
             fixes.push(f.upgrade.clone());
         }
-        (Ok(_), Ok(_)) => {}
+        (Ok(_), Ok(_)) => {
+            if let Some(why) = outdated_check(f.tool, board) {
+                unknown = true;
+                notes.push(why);
+            }
+        }
         (Err(why), _) | (_, Err(why)) => {
             unknown = true;
             notes.push(why.clone());
@@ -121,7 +142,15 @@ fn tool(f: &ToolFacts, board: &Board) -> ToolReport {
         let known = board.catalog.get(&key(&u.id));
         (key(&u.id), known.map_or(u.id.clone(), |m| m.name.clone()))
     });
+    let is_too_new = |key: &str| board.too_new.iter().any(|r| r.key == key);
     match (&used, best) {
+        // One early score is too little to send anyone back to an older model.
+        (Some((used, used_name)), Some(best)) if is_too_new(used) => {
+            notes.push(format!(
+                "{used_name} is too new to compare with {}",
+                best.name
+            ));
+        }
         (Some((used, _)), Some(best)) if *used == best.key => {}
         (Some((used, used_name)), Some(best)) => {
             match board.compare(&best.key, used).map(|pair| pair.outcome()) {
@@ -157,11 +186,13 @@ fn tool(f: &ToolFacts, board: &Board) -> ToolReport {
         .too_new
         .iter()
         .filter(|r| of_lab(&r.key))
+        .filter(|r| used.as_ref().is_none_or(|(used, _)| *used != r.key))
         .map(|r| r.name.as_str())
         .collect();
     if !too_new.is_empty() {
         notes.push(format!("{} is out, but too new to rank", list(&too_new)));
     }
+    let new = !too_new.is_empty() || used.as_ref().is_some_and(|(used, _)| is_too_new(used));
 
     ToolReport {
         tool: name,
@@ -169,7 +200,7 @@ fn tool(f: &ToolFacts, board: &Board) -> ToolReport {
             State::Behind
         } else if unknown {
             State::Unknown
-        } else if !too_new.is_empty() {
+        } else if new {
             State::NewOption
         } else if tied {
             State::Tied

@@ -3,6 +3,7 @@
 
 use crate::cache::{Cache, Entry};
 use crate::signals::Outlet;
+use crate::sources::posts::strip_controls;
 use crate::sources::{arena, hn, Payload, Post, Request, Role, Source};
 use anyhow::{anyhow, bail, Context, Result};
 use jiff::Timestamp;
@@ -144,7 +145,7 @@ fn sanitize(payload: Payload) -> Result<Payload> {
         match value {
             serde_json::Value::String(s) => {
                 if s.chars().any(char::is_control) {
-                    *s = crate::sources::posts::strip_controls(s);
+                    *s = strip_controls(s);
                 }
             }
             serde_json::Value::Array(items) => items.iter_mut().for_each(walk),
@@ -238,7 +239,11 @@ pub fn start(
         std::thread::spawn(move || {
             let old = cache.load(source.id);
             let result = refresh_one(source, old.as_ref(), &*http, now, force);
-            let mut error = result.as_ref().err().map(|e| format!("{e:#}"));
+            // A parser's error can quote the page.
+            let mut error = result
+                .as_ref()
+                .err()
+                .map(|e| strip_controls(&format!("{e:#}")));
             let entry = result.unwrap_or_else(|_| Entry {
                 attempted_at: now,
                 error: error.clone(),
@@ -255,7 +260,8 @@ pub fn start(
 }
 
 /// Refreshes what is stale, waiting only briefly: 5 seconds, or 15 when there
-/// is nothing to show yet. Whatever hasn't arrived by then is left as it was.
+/// is nothing to show yet. Whatever hasn't arrived by then keeps its data, and
+/// is marked as tried so that the next command doesn't wait for it again.
 pub fn ensure(cache: &Cache, http: Arc<dyn Http>, sources: &'static [Source], now: Timestamp) {
     let entries: Vec<_> = sources.iter().map(|s| (s, cache.load(s.id))).collect();
     let nothing_yet = !entries
@@ -269,14 +275,29 @@ pub fn ensure(cache: &Cache, http: Arc<dyn Http>, sources: &'static [Source], no
     if stale.is_empty() {
         return;
     }
-    let deadline = Instant::now() + Duration::from_secs(if nothing_yet { 15 } else { 5 });
-    let waiting = stale.len();
+    let limit = if nothing_yet { 15 } else { 5 };
+    let deadline = Instant::now() + Duration::from_secs(limit);
+    let mut waiting: Vec<&str> = stale.iter().map(|s| s.id).collect();
     let done = start(cache, http, stale, now, false);
-    for _ in 0..waiting {
+    while !waiting.is_empty() {
         let left = deadline.saturating_duration_since(Instant::now());
-        if done.recv_timeout(left).is_err() {
-            break;
+        match done.recv_timeout(left) {
+            Ok(d) => waiting.retain(|id| *id != d.source.id),
+            Err(_) => break,
         }
+    }
+    for id in waiting {
+        let old = cache.load(id);
+        if old.as_ref().is_some_and(|e| e.attempted_at == now) {
+            continue; // It finished just now.
+        }
+        let tried = Entry {
+            attempted_at: now,
+            error: Some(format!("no answer within {limit} s")),
+            ..old.unwrap_or_else(|| Entry::new(now))
+        };
+        // Without a cache to write to, the next command simply waits again.
+        let _ = cache.store(id, &tried);
     }
 }
 
@@ -507,5 +528,25 @@ mod tests {
         ensure(&cache, http, &ALL, at("10:00"));
         assert!(began.elapsed() < Duration::from_secs(8));
         assert_eq!(cache.load("hf-trending").unwrap().parsed_count, 2);
+        // It is marked as tried, so that the next command doesn't wait again.
+        let slow = cache.load("agent-duel").unwrap();
+        assert_eq!(slow.error.as_deref(), Some("no answer within 5 s"));
+        assert!(slow.payload.is_some() && is_fresh(Some(&slow), at("10:05")));
+    }
+
+    #[test]
+    fn escape_codes_in_an_error_are_removed() {
+        let (_d, cache, http) = setup();
+        http.set(
+            TC,
+            200,
+            "<rss><channel></\u{1b}]0;pwned\u{7}></channel></rss>",
+        );
+        let shown = run(&cache, &http, "testingcatalog", at("10:00"), false).unwrap();
+        let stored = cache.load("testingcatalog").unwrap().error.unwrap();
+        for error in [shown, stored] {
+            assert!(error.contains("pwned"), "{error:?}");
+            assert!(!error.contains(['\u{1b}', '\u{7}']), "{error:?}");
+        }
     }
 }

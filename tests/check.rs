@@ -167,6 +167,60 @@ fn a_new_model_is_an_option_not_a_fault() {
 }
 
 #[test]
+fn using_a_model_too_new_to_rank_is_fine() {
+    let m = Machine::new()
+        .claude("2.1.300", ALL_IDS)
+        .claude_uses("claude-opus-5-7");
+    let Some(Payload::Models(mut models)) = m.cache.load("models-dev").unwrap().payload else {
+        panic!()
+    };
+    let opus = models.iter().find(|m| m.id == "claude-opus-5-6").unwrap();
+    models.push(Model {
+        id: "claude-opus-5-7".into(),
+        name: "Claude Opus 5.7".into(),
+        released: Some("2026-12-23".parse().unwrap()),
+        ..opus.clone()
+    });
+    put(&m.cache, "models-dev", Payload::Models(models));
+    let fine = || {
+        let r = m.check();
+        assert_eq!((states(&r), r.exit_code()), (vec![State::NewOption], 0));
+        assert_eq!(
+            r.tools[0].notes,
+            ["Claude Opus 5.7 is too new to compare with Claude Opus 5.6"]
+        );
+        assert!(r.tools[0].fixes.is_empty());
+    };
+    fine();
+    // One low score is too little to send anyone back to an older model.
+    let Some(Payload::Scores(mut s)) = m.cache.load("cursorbench").unwrap().payload else {
+        panic!()
+    };
+    s.rows.push(row("claude-opus-5-7", 20.0, 18.0, 22.0));
+    put(&m.cache, "cursorbench", Payload::Scores(s));
+    fine();
+}
+
+#[test]
+fn an_old_version_check_does_not_prove_a_tool_is_current() {
+    let check = |installed: &str| {
+        let m = Machine::new().codex(installed).codex_uses("gpt-6.3-astra");
+        let mut entry = m.cache.load("codex-npm").unwrap();
+        entry.fetched_at = Some("2026-12-13T12:00:00Z".parse().unwrap());
+        m.cache.store("codex-npm", &entry).unwrap();
+        m.check()
+    };
+    let r = check("0.180.0");
+    assert_eq!((states(&r), r.exit_code()), (vec![State::Unknown], 2));
+    assert_eq!(
+        r.tools[0].notes,
+        ["the newest version was last checked 10d ago"]
+    );
+    // Behind an old version is still behind.
+    assert_eq!(states(&check("0.170.0")), [State::Behind]);
+}
+
+#[test]
 fn unknown_exits_2_unless_something_is_behind() {
     let m = Machine::new().claude("2.1.300", ALL_IDS);
     let r = m.check();
