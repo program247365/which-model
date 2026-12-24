@@ -341,3 +341,24 @@ for Kevin's go-ahead.
 
 Module layout, crate versions, colors, exact wording, HTML selectors, and the
 README's structure (it must open with a real recording of the dashboard).
+
+## Changes made while building
+
+- **Hacker News is searched twice, not once per model family.** Each request
+  took anywhere from half a second to eleven, so fourteen of them nearly always
+  included a slow one. Two combined searches return the same stories.
+- **A model no catalog lists isn't ranked.** The snapshot has Kimi K3.2 Flash in
+  8th place, but neither its maker's list nor OpenRouter has it, so nothing
+  shows that it is available. `top` names such a model below the ranking.
+- **Launches must fall near the release.** A post counts as a launch only from
+  3 days before the model's release date to 14 days after. Labs name their
+  models in customer stories for months.
+- **A launch nobody can use says so**, for example a limited-access model.
+- **Posts are kept for 90 days** after they leave a feed, because several feeds
+  show only their latest few.
+- **An unranked model in use is "unknown", not "behind"**, when no test compares
+  it with its lab's best.
+- **`skill install` skips a tool whose settings folder doesn't exist**, and
+  leaves alone a skill file it didn't write.
+- **The LaunchAgent keeps the PATH from install time**, because launchd's own
+  doesn't include the folder where Claude Code is often installed.

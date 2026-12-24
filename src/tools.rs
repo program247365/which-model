@@ -176,7 +176,7 @@ fn installed_version(path: &Path) -> Fact<String> {
         .ok_or_else(|| "`--version` printed no version".to_string())
 }
 
-/// "0.150.2" or "0.150.2-beta.2", as numbers to compare.
+/// "1.20.3" or "1.20.3-beta.2", as numbers to compare.
 fn parse_version(text: &str) -> Option<Vec<u64>> {
     let release = text.split(['-', '+']).next()?;
     let numbers: Option<Vec<u64>> = release.split('.').map(|n| n.parse().ok()).collect();

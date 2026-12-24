@@ -1,0 +1,21 @@
+# Fetches every real source once a day, so that a changed page is noticed.
+name: live
+on:
+  schedule:
+    - cron: "17 14 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sources:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release
+      - run: ./target/release/which-model refresh
+      # A second try, so that one slow answer isn't a failure.
+      - run: sleep 60 && ./target/release/which-model refresh
+      - run: ./target/release/which-model doctor --offline
+      - run: ./target/release/which-model top --offline

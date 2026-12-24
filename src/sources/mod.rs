@@ -145,8 +145,6 @@ pub struct Source {
     pub role: Role,
     pub request: Request,
     pub parse: Parse,
-    /// Where a person can see the same data.
-    pub page: &'static str,
 }
 
 const fn source(
@@ -155,7 +153,6 @@ const fn source(
     role: Role,
     request: Request,
     parse: Parse,
-    page: &'static str,
 ) -> Source {
     Source {
         id,
@@ -163,20 +160,12 @@ const fn source(
         role,
         request,
         parse,
-        page,
     }
 }
 
 const fn feed(id: &'static str, title: &'static str, outlet: Outlet, url: &'static str) -> Source {
     let request = Request::One(url);
-    source(
-        id,
-        title,
-        Role::Posts(outlet),
-        request,
-        posts::parse_feed,
-        url,
-    )
+    source(id, title, Role::Posts(outlet), request, posts::parse_feed)
 }
 
 const fn notes(
@@ -186,14 +175,7 @@ const fn notes(
     url: &'static str,
     parse: Parse,
 ) -> Source {
-    source(
-        id,
-        title,
-        Role::Posts(outlet),
-        Request::One(url),
-        parse,
-        url,
-    )
+    source(id, title, Role::Posts(outlet), Request::One(url), parse)
 }
 
 pub static ALL: [Source; 29] = [
@@ -203,7 +185,6 @@ pub static ALL: [Source; 29] = [
         Role::Coding,
         Request::One("https://epoch.ai/data/benchmark_data.zip"),
         epoch::parse_cursorbench,
-        "https://cursor.com/cursorbench",
     ),
     source(
         "arena-webdev",
@@ -211,7 +192,6 @@ pub static ALL: [Source; 29] = [
         Role::Coding,
         Request::Paged("https://datasets-server.huggingface.co/rows?dataset=lmarena-ai%2Fleaderboard-dataset&config=webdev&split=latest&length=100&offset=0"),
         arena::parse_webdev,
-        "https://lmarena.ai/leaderboard/webdev",
     ),
     source(
         "arena-agent",
@@ -219,7 +199,6 @@ pub static ALL: [Source; 29] = [
         Role::Coding,
         Request::Paged("https://datasets-server.huggingface.co/rows?dataset=lmarena-ai%2Fleaderboard-dataset&config=agent_capability&split=latest&length=100&offset=0"),
         arena::parse_agent,
-        "https://lmarena.ai/leaderboard",
     ),
     source(
         "agent-duel",
@@ -227,7 +206,6 @@ pub static ALL: [Source; 29] = [
         Role::Coding,
         Request::One("https://agentduel.com/leaderboard"),
         duel::parse,
-        "https://agentduel.com/leaderboard",
     ),
     source(
         "eci",
@@ -235,7 +213,6 @@ pub static ALL: [Source; 29] = [
         Role::Overall,
         Request::One("https://epoch.ai/data/eci_scores.csv"),
         epoch::parse_eci,
-        "https://epoch.ai/eci",
     ),
     source(
         "models-dev",
@@ -243,7 +220,6 @@ pub static ALL: [Source; 29] = [
         Role::Makers,
         Request::One("https://models.dev/api.json"),
         catalog::parse_models_dev,
-        "https://models.dev",
     ),
     source(
         "openrouter",
@@ -251,7 +227,6 @@ pub static ALL: [Source; 29] = [
         Role::Marketplace,
         Request::One("https://openrouter.ai/api/v1/models"),
         catalog::parse_openrouter,
-        "https://openrouter.ai/models",
     ),
     source(
         "hf-trending",
@@ -259,7 +234,6 @@ pub static ALL: [Source; 29] = [
         Role::Trending,
         Request::One("https://huggingface.co/api/models?sort=trendingScore&limit=20"),
         catalog::parse_trending,
-        "https://huggingface.co/models",
     ),
     source(
         "claude-code-npm",
@@ -267,7 +241,6 @@ pub static ALL: [Source; 29] = [
         Role::ClaudeCodeVersion,
         Request::One("https://registry.npmjs.org/@anthropic-ai/claude-code/latest"),
         tools::parse_npm,
-        "https://www.npmjs.com/package/@anthropic-ai/claude-code",
     ),
     source(
         "codex-npm",
@@ -275,7 +248,6 @@ pub static ALL: [Source; 29] = [
         Role::CodexVersion,
         Request::One("https://registry.npmjs.org/@openai/codex/latest"),
         tools::parse_npm,
-        "https://www.npmjs.com/package/@openai/codex",
     ),
     source(
         "codex-models",
@@ -283,7 +255,6 @@ pub static ALL: [Source; 29] = [
         Role::CodexModels,
         Request::One("https://raw.githubusercontent.com/openai/codex/main/codex-rs/models-manager/models.json"),
         tools::parse_codex_models,
-        "https://github.com/openai/codex",
     ),
     feed("openai-news", "OpenAI news", Outlet::LabNews(Lab::OpenAI), "https://openai.com/news/rss.xml"),
     notes(
@@ -331,7 +302,6 @@ pub static ALL: [Source; 29] = [
         Role::Posts(Outlet::HackerNews),
         Request::HackerNews,
         hn::parse,
-        "https://news.ycombinator.com",
     ),
     feed("simonwillison", "Simon Willison", Outlet::Writer("Simon Willison"), "https://simonwillison.net/atom/everything/"),
     feed("micjm", "micjm", Outlet::Writer("micjm"), "https://micjm.com/index.xml"),
