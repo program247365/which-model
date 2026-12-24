@@ -406,7 +406,7 @@ fn top(ctx: &Context, purpose: Purpose, open: bool, limit: usize) -> Result<Done
         standings.close.clear();
         standings.no_pick = fallback.clone();
     }
-    let fields = json!({
+    let mut fields = json!({
         "for": if purpose == Purpose::Coding { "coding" } else { "overall" },
         "open_weights_only": open,
         "pick": standings.pick,
@@ -418,9 +418,12 @@ fn top(ctx: &Context, purpose: Purpose, open: bool, limit: usize) -> Result<Done
         "unlisted": board.unlisted,
         "sources": board.sources.iter().filter(|s| s.votes.is_some()).collect::<Vec<_>>(),
     });
+    if open {
+        fields["trending"] = json!(board.trending);
+    }
     ctx.print(&board, fields, |b, style| {
         let reason = fallback.map_or(String::new(), |why| format!("No pick for coding: {why}.\n"));
-        reason + &render::top(b, &standings, what, limit, style)
+        reason + &render::top(b, &standings, what, limit, open, style)
     })
 }
 

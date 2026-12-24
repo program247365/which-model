@@ -116,6 +116,23 @@ fn top_limits_and_orders() {
 }
 
 #[test]
+fn open_weights_come_with_what_is_trending() {
+    let home = Home::seeded();
+    let fixture = include_bytes!("fixtures/hf_trending.json").to_vec();
+    let trending = which_model::sources::catalog::parse_trending(&[fixture]).unwrap();
+    let Payload::Trending(first) = &trending else {
+        panic!()
+    };
+    let first = first[0].id.clone();
+    put(&home.cache(), "hf-trending", trending);
+    let (out, _, _) = home.run(&["top", "--open", "--offline"]);
+    assert!(out.contains("Trending on Hugging Face"), "{out}");
+    assert!(out.contains(&first), "{out}");
+    assert_eq!(home.json(&["top", "--open"])["trending"][0]["id"], first);
+    assert!(!home.run(&["top", "--offline"]).0.contains("Trending"));
+}
+
+#[test]
 fn nothing_cached_and_offline_says_so() {
     for command in ["top", "news", "reports", "rumors"] {
         let (out, err, code) = Home::new().run(&[command, "--offline"]);

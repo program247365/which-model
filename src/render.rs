@@ -174,7 +174,7 @@ pub fn number(source: &str, value: f64) -> String {
     }
 }
 
-pub fn top(board: &Board, standings: &Standings, what: &str, limit: usize, style: Style) -> String {
+pub fn top(board: &Board, standings: &Standings, what: &str, limit: usize, open: bool, style: Style) -> String {
     let mut out = String::new();
     match &standings.pick {
         Some(pick) => {
@@ -269,6 +269,11 @@ pub fn top(board: &Board, standings: &Standings, what: &str, limit: usize, style
             ),
             "",
         ));
+    }
+    if open && !board.trending.is_empty() {
+        let names: Vec<&str> = board.trending.iter().map(|t| t.id.as_str()).collect();
+        let names = names[..names.len().min(5)].join(", ");
+        out.push_str(&wrap(&format!("Trending on Hugging Face: {names}."), ""));
     }
     out.push_str(&freshness(board, style));
     out
