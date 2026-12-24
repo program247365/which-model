@@ -5,6 +5,7 @@ use crate::cache::Cache;
 use crate::catalog::{Catalog, Known, Lab};
 use crate::check;
 use crate::claims::{self, Claims};
+use crate::doctor;
 use crate::fetch::{self, Http, Web};
 use crate::names::key;
 use crate::render::{self, Style};
@@ -136,6 +137,13 @@ enum Command {
         #[arg(long)]
         force: bool,
     },
+    /// Each source's health and age, and names that match no known model
+    ///
+    /// Exits 1 if a source is failing.
+    Doctor {
+        #[command(flatten)]
+        read: Read,
+    },
 }
 
 /// What a command prints, and the code it exits with.
@@ -252,6 +260,18 @@ fn run(cli: Cli) -> Result<Done> {
             show(&ctx, &model)
         }
         Command::Refresh { force } => refresh(&ctx, force),
+        Command::Doctor { read } => {
+            with(read);
+            let board = ctx.board()?;
+            let diagnosis = doctor::examine(&ctx.cache, &board);
+            let done = ctx.print(&board, serde_json::to_value(&diagnosis)?, |b, style| {
+                render::doctor(&diagnosis, b, style)
+            })?;
+            Ok(Done {
+                code: diagnosis.exit_code(),
+                ..done
+            })
+        }
     }
 }
 
@@ -259,16 +279,20 @@ impl Context {
     /// The board, refreshed first if it is stale and we're allowed to wait.
     fn board(&self) -> Result<Board> {
         if !self.read.offline {
-            let waiting = std::io::stderr().is_terminal()
-                && ALL
-                    .iter()
-                    .any(|s| !fetch::is_fresh(self.cache.load(s.id).as_ref(), self.now));
-            if waiting {
-                eprint!("Updating…");
-            }
-            fetch::ensure(&self.cache, Arc::new(Web::new()), &ALL, self.now);
-            if waiting {
-                eprint!("\r\u{1b}[K");
+            let stale = ALL
+                .iter()
+                .any(|s| !fetch::is_fresh(self.cache.load(s.id).as_ref(), self.now));
+            if stale {
+                let terminal = std::io::stderr().is_terminal();
+                if terminal {
+                    eprint!("Updating…");
+                }
+                fetch::ensure(&self.cache, Arc::new(Web::new()), &ALL, self.now);
+                if terminal {
+                    eprint!("\r\u{1b}[K");
+                }
+                let board = Board::load(&self.cache, self.now);
+                doctor::record_first_seen(&self.cache, &board)?;
             }
         }
         let board = Board::load(&self.cache, self.now);
@@ -510,6 +534,8 @@ fn refresh(ctx: &Context, force: bool) -> Result<Done> {
             failed.push(format!("  {}: {error}", d.source.title));
         }
     }
+    let board = Board::load(&ctx.cache, ctx.now);
+    doctor::record_first_seen(&ctx.cache, &board)?;
     let updated = ALL.len() - failed.len();
     let mut text = format!(
         "Updated {updated} of {} sources in {:.1} s.\n",

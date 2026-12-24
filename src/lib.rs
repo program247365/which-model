@@ -4,6 +4,7 @@ pub mod catalog;
 pub mod check;
 pub mod claims;
 pub mod cli;
+pub mod doctor;
 pub mod fetch;
 pub mod names;
 pub mod rank;

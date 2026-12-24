@@ -1,9 +1,10 @@
 //! Plain text for people. JSON comes straight from the board's own types.
 
-use crate::board::{is_available, Board, Cell, Health, Row, Standings};
+use crate::board::{is_available, Board, Cell, Row, Standings};
 use crate::catalog::{Known, Lab};
 use crate::check::{Report as CheckReport, State, ToolReport};
 use crate::claims::{ClaimTable, Claims};
+use crate::doctor::Diagnosis;
 use crate::rank::Score;
 use crate::signals::{Launch, Named, Report, Rumor, Stage};
 use crate::sources::Post;
@@ -11,6 +12,7 @@ use crate::tools::is_older;
 use jiff::civil::Date;
 use jiff::tz::TimeZone;
 use jiff::Timestamp;
+use std::collections::BTreeMap;
 use std::fmt::Write;
 
 /// Bold and dim, when the output is a terminal that wants them.
@@ -644,9 +646,63 @@ pub fn show(
     out + &freshness(board, style)
 }
 
-pub fn source_line(s: &Health, now: Timestamp) -> String {
-    let fetched = s.fetched_at.map_or("never".to_string(), |at| ago(at, now));
-    format!("{:<30} {:>5} rows  {fetched}", s.title, s.rows)
+pub fn doctor(d: &Diagnosis, board: &Board, style: Style) -> String {
+    let mut out = String::new();
+    let header = format!(
+        "  {:<30} {:>5}  {:<9} Data from",
+        "Source", "Rows", "Fetched"
+    );
+    writeln!(out, "{}", style.dim(&header)).unwrap();
+    for s in &d.sources {
+        let failing = s.error.is_some() || s.fetched_at.is_none();
+        let fetched = s
+            .fetched_at
+            .map_or("never".to_string(), |at| age(at, board.now));
+        let mut line = format!(
+            "{} {:<30} {:>5}  {fetched:<9}",
+            if failing { "✗" } else { "✓" },
+            s.title,
+            s.rows
+        );
+        if let Some(data) = s.data_date {
+            let votes = if s.votes == Some(true) {
+                "votes"
+            } else {
+                "doesn't vote"
+            };
+            write!(line, " {}, {votes}", date(data, board.now)).unwrap();
+        }
+        writeln!(out, "{}", line.trim_end()).unwrap();
+        for why in [&s.error, &s.note].into_iter().flatten() {
+            out.push_str(&wrap(&format!("{}.", capitalized(why)), "    "));
+        }
+    }
+    if !d.unmatched.is_empty() {
+        writeln!(out, "\n{}", style.bold("Names no catalog knows")).unwrap();
+        out.push_str(&wrap(
+            "These scores don't count. If one is a known model, add it to aliases.toml.",
+            "  ",
+        ));
+        let mut by_source: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+        for (name, source) in &d.unmatched {
+            by_source.entry(source).or_default().push(name);
+        }
+        for (source, names) in by_source {
+            out.push_str(&wrap(&format!("{source}: {}", names.join(", ")), "  "));
+        }
+    }
+    if !d.leads.is_empty() {
+        writeln!(out, "\n{}", style.bold("Named before release, in days")).unwrap();
+        for lead in d.leads.iter().take(12) {
+            let sources: Vec<String> = lead
+                .days_early
+                .iter()
+                .map(|(source, days)| format!("{source} {days}"))
+                .collect();
+            writeln!(out, "  {:<24} {}", fit(&lead.model, 24), sources.join(", ")).unwrap();
+        }
+    }
+    out
 }
 
 #[cfg(test)]

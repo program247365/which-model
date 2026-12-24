@@ -365,6 +365,26 @@ pub fn rumors(
     rumors
 }
 
+/// Which models the rumor sources named, and when. Unknown names count too:
+/// they are the ones a later release makes interesting.
+pub fn mentions(items: &[Item], catalog: &Catalog) -> Vec<(String, &'static str, Timestamp)> {
+    let mut found = Vec::new();
+    for item in items {
+        let source = match item.outlet {
+            Outlet::TestingCatalog => "TestingCatalog",
+            Outlet::HackerNews if !is_lab_site(&item.post.url) => "Hacker News",
+            _ => continue,
+        };
+        let title = &item.post.title;
+        let known = find_models(title, catalog)
+            .into_iter()
+            .filter(|key| catalog.get(key).is_some_and(|m| m.lab.is_some()));
+        let unknown = find_unknown(title, catalog).into_iter().map(|c| c.key);
+        found.extend(known.chain(unknown).map(|key| (key, source, item.post.at)));
+    }
+    found
+}
+
 /// "claude-opus-5-7" reads "Claude Opus 5.7".
 fn name_from_id(id: &str) -> String {
     let mut name = String::new();

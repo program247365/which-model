@@ -3,6 +3,7 @@
 
 use crate::cache::Cache;
 use crate::catalog::{Catalog, Known, Lab};
+use crate::names::key;
 use crate::rank::{self, Pair, Score, Table};
 use crate::signals::{self, Item, Launch, Outlet, Report, Rumor};
 use crate::sources::{Payload, Post, Role, ScoreRow, Source, Trend, ALL};
@@ -112,6 +113,7 @@ pub struct Board {
     eci: BTreeMap<String, ScoreRow>,
     eci_votes: bool,
     posts: Vec<(Outlet, Post)>,
+    in_binary: Vec<(String, Timestamp)>,
 }
 
 /// Ids found in an installed Claude Code that weren't in any catalog, with
@@ -203,6 +205,8 @@ impl Board {
         }
 
         let eci_rows: Vec<ScoreRow> = eci.values().cloned().collect();
+        let in_binary: BTreeMap<String, Timestamp> =
+            cache.read_state(BINARY_IDS).unwrap_or_default();
         let mut board = Board {
             now,
             catalog: Catalog::build(&makers, &marketplace, &eci_rows),
@@ -217,6 +221,7 @@ impl Board {
             eci,
             eci_votes,
             posts,
+            in_binary: in_binary.into_iter().collect(),
         };
         board.coding = board.standings(false);
         board.too_new = board.find_too_new();
@@ -227,12 +232,9 @@ impl Board {
             .filter(|(_, key, _)| board.catalog.get(key).is_none())
             .map(|(title, _, row)| (row.name.clone(), title))
             .collect();
-        let in_binary: BTreeMap<String, Timestamp> =
-            cache.read_state(BINARY_IDS).unwrap_or_default();
-        let in_binary: Vec<_> = in_binary.into_iter().collect();
         let items = board.items();
         let launches = signals::launches(&items, &board.catalog);
-        let rumors = signals::rumors(&items, &board.catalog, &in_binary, now);
+        let rumors = signals::rumors(&items, &board.catalog, &board.in_binary, now);
         (board.launches, board.rumors) = (launches, rumors);
         board
     }
@@ -254,6 +256,21 @@ impl Board {
 
     pub fn reports(&self, days: i64) -> Vec<Report> {
         signals::reports(&self.items(), &self.catalog, self.now, days)
+    }
+
+    /// Every sighting of a tracked lab's model by a source that can beat the lab
+    /// to it: model key, source, time.
+    pub fn first_mentions(&self) -> Vec<(String, &'static str, Timestamp)> {
+        let mut found = signals::mentions(&self.items(), &self.catalog);
+        for m in self.catalog.iter().filter(|m| m.lab.is_some()) {
+            if let Some(at) = m.listed_at {
+                found.push((m.key.clone(), "OpenRouter", at));
+            }
+        }
+        for (id, at) in &self.in_binary {
+            found.push((key(id), "Claude Code binary", *at));
+        }
+        found
     }
 
     /// Every post from the labs, launches or not, newest first.
