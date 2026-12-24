@@ -130,6 +130,20 @@ fn open_weights_come_with_what_is_trending() {
     assert!(out.contains(&first), "{out}");
     assert_eq!(home.json(&["top", "--open"])["trending"][0]["id"], first);
     assert!(!home.run(&["top", "--offline"]).0.contains("Trending"));
+    // Kimi scores well and isn't catalogued. Whether it is open is unknown.
+    let Some(Payload::Models(mut m)) = home.cache().load("models-dev").unwrap().payload else {
+        panic!()
+    };
+    m.retain(|m| m.id != "kimi-k3-2-flash");
+    put(&home.cache(), "models-dev", Payload::Models(m));
+    assert!(home
+        .run(&["top", "--offline"])
+        .0
+        .contains("kimi-k3-2-flash"));
+    assert!(!home
+        .run(&["top", "--open", "--offline"])
+        .0
+        .contains("kimi-k3-2-flash"));
 }
 
 #[test]

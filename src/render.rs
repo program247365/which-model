@@ -174,7 +174,14 @@ pub fn number(source: &str, value: f64) -> String {
     }
 }
 
-pub fn top(board: &Board, standings: &Standings, what: &str, limit: usize, open: bool, style: Style) -> String {
+pub fn top(
+    board: &Board,
+    standings: &Standings,
+    what: &str,
+    limit: usize,
+    open: bool,
+    style: Style,
+) -> String {
     let mut out = String::new();
     match &standings.pick {
         Some(pick) => {
@@ -247,9 +254,14 @@ pub fn top(board: &Board, standings: &Standings, what: &str, limit: usize, open:
             out.push('\n');
         }
     }
-    if !board.too_new.is_empty() {
-        let names: Vec<String> = board
-            .too_new
+    let is_open = |key: &str| {
+        let model = board.catalog.get(key);
+        model.is_some_and(|m| m.open_weights == Some(true))
+    };
+    let too_new = board.too_new.iter().filter(|r| !open || is_open(&r.key));
+    let too_new: Vec<&Row> = too_new.collect();
+    if !too_new.is_empty() {
+        let names: Vec<String> = too_new
             .iter()
             .map(|r| {
                 let released = r.released.map_or(String::new(), |d| date(d, board.now));
@@ -260,7 +272,7 @@ pub fn top(board: &Board, standings: &Standings, what: &str, limit: usize, open:
         let names: Vec<&str> = names.iter().map(String::as_str).collect();
         out.push_str(&wrap(&format!("Too new to call: {}.", list(&names)), ""));
     }
-    if !board.unlisted.is_empty() {
+    if !open && !board.unlisted.is_empty() {
         let names: Vec<&str> = board.unlisted.iter().map(String::as_str).collect();
         out.push_str(&wrap(
             &format!(
