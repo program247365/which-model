@@ -5,6 +5,9 @@ pub mod arena;
 pub mod catalog;
 pub mod duel;
 pub mod epoch;
+pub mod hn;
+pub mod labs;
+pub mod posts;
 
 use crate::rank::Score;
 use jiff::{civil::Date, Timestamp};
@@ -16,6 +19,7 @@ pub enum Payload {
     Scores(ScoreSet),
     Models(Vec<Model>),
     Trending(Vec<Trend>),
+    Posts(Vec<Post>),
 }
 
 impl Payload {
@@ -24,6 +28,7 @@ impl Payload {
             Payload::Scores(s) => s.rows.len(),
             Payload::Models(m) => m.len(),
             Payload::Trending(t) => t.len(),
+            Payload::Posts(p) => p.len(),
         }
     }
 }
@@ -78,4 +83,18 @@ pub struct Trend {
     pub likes: u64,
     pub downloads: u64,
     pub created: Option<Timestamp>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Post {
+    pub title: String,
+    pub url: String,
+    pub at: Timestamp,
+    pub summary: Option<String>,
+    /// Short snippets of the body around model names. Bodies are too big to keep.
+    pub mentions: Vec<String>,
+    pub points: Option<u32>,
+    pub comments: Option<u32>,
+    /// The Hacker News thread, when `url` is what it links to.
+    pub discussion: Option<String>,
 }
