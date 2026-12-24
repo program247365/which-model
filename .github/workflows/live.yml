@@ -17,5 +17,11 @@ jobs:
       - run: ./target/release/which-model refresh
       # A second try, so that one slow answer isn't a failure.
       - run: sleep 60 && ./target/release/which-model refresh
-      - run: ./target/release/which-model doctor --offline
+      - run: ./target/release/which-model doctor --offline || true
+      # Zvi's blog answers GitHub's servers with a 403. That says nothing about
+      # its feed, so only that is allowed. Any other failure counts.
+      - run: |
+          ./target/release/which-model doctor --offline --json > doctor.json || true
+          jq -e '[.sources[] | select(.error) | select((.id == "zvi" and (.error | test("403"))) | not) | "\(.title): \(.error)"]
+            | if length > 0 then error(join(", ")) else (input_filename | length > 0) end' doctor.json
       - run: ./target/release/which-model top --offline
