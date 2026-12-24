@@ -1,9 +1,13 @@
 //! What a lab says about its own model: the summary and benchmark table of a
 //! launch post. Always shown as the lab's claims, never used in the ranking.
 
+use crate::cache::Cache;
+use crate::fetch::Http;
 use crate::sources::posts::{clean, strip_controls};
 use scraper::{Html, Selector};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::time::Duration;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Claims {
@@ -21,6 +25,34 @@ pub struct ClaimTable {
 pub struct ClaimRow {
     pub benchmark: String,
     pub values: Vec<String>,
+}
+
+/// Read once from a launch post, then kept. `http` is `None` when offline.
+pub fn read(cache: &Cache, http: Option<&dyn Http>, url: &str) -> Claims {
+    const STATE: &str = "claims";
+    // A changelog page describes itself, not the model.
+    if url.contains("release-notes") || url.contains("changelog") {
+        return Claims::default();
+    }
+    let known: BTreeMap<String, Claims> = cache.read_state(STATE).unwrap_or_default();
+    if let Some(claims) = known.get(url) {
+        return claims.clone();
+    }
+    let Some(Ok(page)) = http.map(|h| h.get(url, None, Duration::from_secs(5))) else {
+        return Claims::default();
+    };
+    let claims = match page.status {
+        200 => parse(&String::from_utf8_lossy(&page.body)),
+        // The lab refuses automated reads of its posts. Don't ask again.
+        401 | 403 | 404 => Claims::default(),
+        _ => return Claims::default(),
+    };
+    // Failing to save only means reading the post again next time.
+    let _lock = cache.lock();
+    let mut known: BTreeMap<String, Claims> = cache.read_state(STATE).unwrap_or_default();
+    known.insert(url.to_string(), claims.clone());
+    let _ = cache.write_state(STATE, &known);
+    claims
 }
 
 pub fn parse(html: &str) -> Claims {

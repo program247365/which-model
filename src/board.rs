@@ -238,8 +238,12 @@ impl Board {
             .collect();
         board.unlisted = board.find_unlisted();
         let items = board.items();
-        let launches = signals::launches(&items, &board.catalog);
-        let rumors = signals::rumors(&items, &board.catalog, &board.in_binary, now);
+        // Both read through a thousand titles, and this is all the user waits for.
+        let (launches, rumors) = std::thread::scope(|s| {
+            let launches = s.spawn(|| signals::launches(&items, &board.catalog));
+            let rumors = signals::rumors(&items, &board.catalog, &board.in_binary, now);
+            (launches.join().expect("no panic in launches"), rumors)
+        });
         (board.launches, board.rumors) = (launches, rumors);
         board
     }
@@ -261,6 +265,24 @@ impl Board {
 
     pub fn reports(&self, days: i64) -> Vec<Report> {
         signals::reports(&self.items(), &self.catalog, self.now, days)
+    }
+
+    /// Reports on one model, most discussed first.
+    pub fn reports_on(&self, key: &str, days: i64) -> Vec<Report> {
+        let mut reports = self.reports(days);
+        reports.retain(|r| r.models.iter().any(|m| m.key == key));
+        reports.sort_by(|a, b| b.points.cmp(&a.points).then(b.at.cmp(&a.at)));
+        reports
+    }
+
+    pub fn launch_of(&self, key: &str) -> Option<&Launch> {
+        let names = |l: &&Launch| l.models.iter().any(|m| m.key == key);
+        self.launches.iter().find(names)
+    }
+
+    /// How many coding tests have a vote today.
+    pub fn voting_tests(&self) -> usize {
+        self.voting().len()
     }
 
     /// Every sighting of a tracked lab's model by a source that can beat the lab

@@ -70,7 +70,7 @@ pub fn age(at: Timestamp, now: Timestamp) -> String {
     }
 }
 
-fn ago(at: Timestamp, now: Timestamp) -> String {
+pub fn ago(at: Timestamp, now: Timestamp) -> String {
     match age(at, now).as_str() {
         "just now" => "just now".to_string(),
         age => format!("{age} ago"),
@@ -97,13 +97,16 @@ fn count(n: usize, one: &str, many: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
 }
 
-/// Wraps at 80 columns, starting every line with the same indent.
+/// Fits the dashboard's details box on an 80-column terminal.
+const WIDTH: usize = 78;
+
+/// Wraps at `WIDTH`, starting every line with the same indent.
 fn wrap(text: &str, indent: &str) -> String {
     let mut out = String::new();
     let mut width = 0;
     for word in text.split_whitespace() {
         let len = word.chars().count();
-        if width > 0 && indent.len() + width + 1 + len > 80 {
+        if width > 0 && indent.len() + width + 1 + len > WIDTH {
             out.push('\n');
             width = 0;
         }
@@ -203,11 +206,7 @@ pub fn top(board: &Board, standings: &Standings, what: &str, limit: usize, style
         }
         writeln!(out, "\n{}", style.dim(&header)).unwrap();
     }
-    let voting = board
-        .sources
-        .iter()
-        .filter(|s| s.id != "eci" && s.votes == Some(true))
-        .count();
+    let voting = board.voting_tests();
     for (i, row) in rows.iter().enumerate() {
         write!(
             out,
@@ -513,7 +512,7 @@ fn range(cell: &Cell) -> String {
 fn claims_table(table: &ClaimTable, style: Style) -> String {
     let columns = table.models.len().min(3);
     let line = |first: &str, cells: Vec<&str>| {
-        let mut line = format!("  {:<36}", fit(first, 36));
+        let mut line = format!("  {:<34}", fit(first, 34));
         for c in cells {
             write!(line, " {:>13}", fit(c, 13)).unwrap();
         }
@@ -602,13 +601,16 @@ pub fn show(
     for cell in &row.scores {
         let mut extra: Vec<String> = Vec::new();
         extra.extend(cell.effort.iter().map(|e| format!("{e} effort")));
-        extra.extend(cell.cost_per_task.iter().map(|c| format!("{c} per task")));
-        extra.extend(cell.time_per_task.iter().map(|t| format!("{t} per task")));
+        let per_task = [&cell.cost_per_task, &cell.time_per_task];
+        let per_task: Vec<&str> = per_task.into_iter().flatten().map(String::as_str).collect();
+        if !per_task.is_empty() {
+            extra.push(format!("{} a task", per_task.join(" and ")));
+        }
         if !cell.votes {
             extra.push("too old to count".to_string());
         }
         let line = format!(
-            "  {:<25} {:<22} {}",
+            "  {:<25} {:<21} {}",
             cell.title,
             range(cell),
             extra.join(", ")

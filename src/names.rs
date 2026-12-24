@@ -21,14 +21,20 @@ pub fn key(name: &str) -> String {
     let name = name.to_lowercase();
     let name = name.rsplit('/').next().unwrap_or(&name);
     let name = name.rsplit(": ").next().unwrap_or(name);
-    let name = PARENS.replace_all(name, |c: &regex::Captures| {
+    let parens = |c: &regex::Captures| {
         let is_date = !c[1].is_empty() && c[1].bytes().all(|b| b.is_ascii_digit());
         if is_date {
             format!(" {} ", &c[1])
         } else {
             " ".to_string()
         }
-    });
+    };
+    // Most names have none, and this runs for every phrase in every title.
+    let name = if name.contains('(') {
+        PARENS.replace_all(name, parens)
+    } else {
+        name.into()
+    };
     let mut words: Vec<String> = name
         .split(|c: char| !c.is_ascii_alphanumeric())
         .filter(|w| !w.is_empty())

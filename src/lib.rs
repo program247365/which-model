@@ -12,3 +12,4 @@ pub mod render;
 pub mod signals;
 pub mod sources;
 pub mod tools;
+pub mod tui;

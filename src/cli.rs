@@ -12,16 +12,15 @@ use crate::render::{self, Style};
 use crate::signals::REPORT_DAYS;
 use crate::sources::ALL;
 use crate::tools::{self, Env};
+use crate::tui;
 use anyhow::{anyhow, bail, Context as _, Result};
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use jiff::Timestamp;
 use serde_json::{json, Value};
-use std::collections::BTreeMap;
 use std::io::{IsTerminal, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
-use std::time::Duration;
 
 const SCHEMA_VERSION: u32 = 1;
 
@@ -206,6 +205,19 @@ fn run(cli: Cli) -> Result<Done> {
             on: std::io::stdout().is_terminal() && !no_color,
         },
     };
+    let interactive = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
+    if cli.command.is_none() && interactive && !cli.read.json {
+        clock()?;
+        tui::run(tui::Session {
+            cache: ctx.cache,
+            http: Arc::new(Web::new()),
+            env: environment()?,
+            clock: || clock().unwrap_or_else(|_| Timestamp::now()),
+            offline: cli.read.offline,
+            color: !no_color,
+        })?;
+        return Ok(String::new().into());
+    }
     let command = cli.command.unwrap_or(Command::Top {
         purpose: Purpose::Coding,
         open: false,
@@ -439,14 +451,13 @@ fn show(ctx: &Context, query: &str) -> Result<Done> {
     let board = ctx.board()?;
     let model = find(query, &board)?;
     let row = board.row(model);
-    let launch = board
-        .launches
-        .iter()
-        .find(|l| l.models.iter().any(|m| m.key == model.key));
-    let claims = launch.map_or(Claims::default(), |l| read_claims(ctx, &l.url));
-    let mut reports = board.reports(REPORT_DAYS);
-    reports.retain(|r| r.models.iter().any(|m| m.key == model.key));
-    reports.sort_by(|a, b| b.points.cmp(&a.points).then(b.at.cmp(&a.at)));
+    let launch = board.launch_of(&model.key);
+    let web = Web::new();
+    let http = (!ctx.read.offline).then_some(&web as &dyn Http);
+    let claims = launch.map_or(Claims::default(), |l| {
+        claims::read(&ctx.cache, http, &l.url)
+    });
+    let reports = board.reports_on(&model.key, REPORT_DAYS);
     let fields = json!({
         "model": model,
         "place": board.coding.ranking.iter().position(|r| r.key == model.key).map(|p| p + 1),
@@ -458,34 +469,6 @@ fn show(ctx: &Context, query: &str) -> Result<Done> {
     ctx.print(&board, fields, |b, style| {
         render::show(b, model, &row, launch, &claims, &reports, style)
     })
-}
-
-/// The lab's own numbers, read once from its launch post and then cached.
-fn read_claims(ctx: &Context, url: &str) -> Claims {
-    // A changelog page describes itself, not the model.
-    if url.contains("release-notes") || url.contains("changelog") {
-        return Claims::default();
-    }
-    const STATE: &str = "claims";
-    let mut known: BTreeMap<String, Claims> = ctx.cache.read_state(STATE).unwrap_or_default();
-    if let Some(claims) = known.get(url) {
-        return claims.clone();
-    }
-    if ctx.read.offline {
-        return Claims::default();
-    }
-    let Ok(page) = Web::new().get(url, None, Duration::from_secs(5)) else {
-        return Claims::default();
-    };
-    let claims = match page.status {
-        200 => claims::parse(&String::from_utf8_lossy(&page.body)),
-        // OpenAI refuses automated reads of its posts. Don't ask again.
-        400..=499 => Claims::default(),
-        _ => return Claims::default(),
-    };
-    known.insert(url.to_string(), claims.clone());
-    let _ = ctx.cache.write_state(STATE, &known);
-    claims
 }
 
 fn find<'a>(query: &str, board: &'a Board) -> Result<&'a Known> {
