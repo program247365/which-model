@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
+#[cfg(target_os = "macos")]
 use std::process::Command;
 use which_model::notify::{events, Seen};
 use which_model::schedule::{parse_every, plist};

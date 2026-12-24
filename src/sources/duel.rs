@@ -16,6 +16,7 @@ pub fn parse(bodies: &[Vec<u8>]) -> Result<Payload> {
     let (row, link) = (css("div.rating"), css("a.model-link"));
     let (org, elo) = (css(".org"), css(".elo"));
     let (reach, figure) = (css(".reach"), css(".figure-value"));
+    let pending = css(".rating-pending");
 
     let mut rows = Vec::new();
     for row in page.select(&row) {
@@ -27,6 +28,10 @@ pub fn parse(bodies: &[Vec<u8>]) -> Result<Payload> {
         let Some(model) = row.select(&link).next() else {
             continue;
         };
+        // Listed, but without enough votes for a rating yet.
+        if row.select(&pending).next().is_some() {
+            continue;
+        }
         let name = text(&link).unwrap_or_default();
         let value: f64 = text(&elo).context("no Elo")?.parse()?;
         let reach = text(&reach).context("no interval")?;
@@ -93,6 +98,13 @@ mod tests {
         );
         assert_eq!(top.org.as_deref(), Some("OpenAI"));
         assert_eq!(s.rows[1].key(), "gemini-4-carbon");
+    }
+
+    #[test]
+    fn a_rated_row_without_its_elo_is_an_error() {
+        let page = include_str!("../../tests/fixtures/agentduel.html");
+        let renamed = page.replace("class=\"elo\"", "class=\"score\"");
+        assert!(parse(&[renamed.into_bytes()]).is_err());
     }
 
     #[test]
