@@ -1,6 +1,7 @@
 pub mod board;
 pub mod cache;
 pub mod catalog;
+pub mod check;
 pub mod claims;
 pub mod cli;
 pub mod fetch;
@@ -9,3 +10,4 @@ pub mod rank;
 pub mod render;
 pub mod signals;
 pub mod sources;
+pub mod tools;

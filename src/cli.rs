@@ -3,12 +3,14 @@
 use crate::board::{Board, Standings};
 use crate::cache::Cache;
 use crate::catalog::{Catalog, Known, Lab};
+use crate::check;
 use crate::claims::{self, Claims};
 use crate::fetch::{self, Http, Web};
 use crate::names::key;
 use crate::render::{self, Style};
 use crate::signals::REPORT_DAYS;
 use crate::sources::ALL;
+use crate::tools::{self, Env};
 use anyhow::{anyhow, bail, Context as _, Result};
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use jiff::Timestamp;
@@ -84,6 +86,13 @@ enum Command {
         open: bool,
         #[arg(long, default_value_t = 10)]
         limit: usize,
+        #[command(flatten)]
+        read: Read,
+    },
+    /// Are Claude Code and Codex current, and set to their best model?
+    ///
+    /// Exits 1 if one is behind, 2 if something couldn't be checked.
+    Check {
         #[command(flatten)]
         read: Read,
     },
@@ -209,6 +218,10 @@ fn run(cli: Cli) -> Result<Done> {
             with(read);
             top(&ctx, purpose, open, limit)
         }
+        Command::Check { read } => {
+            with(read);
+            check(&ctx)
+        }
         Command::News {
             lab,
             all,
@@ -330,6 +343,34 @@ fn top(ctx: &Context, purpose: Purpose, open: bool, limit: usize) -> Result<Done
     ctx.print(&board, fields, |b, style| {
         let reason = fallback.map_or(String::new(), |why| format!("No pick for coding: {why}.\n"));
         reason + &render::top(b, &standings, what, limit, style)
+    })
+}
+
+/// Where the tools keep their settings, honoring the variables that move them.
+fn environment() -> Result<Env> {
+    let dir = |variable: &str, default: &str| -> Result<PathBuf> {
+        match std::env::var_os(variable).filter(|v| !v.is_empty()) {
+            Some(dir) => Ok(dir.into()),
+            None => Ok(home()?.join(default)),
+        }
+    };
+    Ok(Env {
+        path: std::env::var_os("PATH").unwrap_or_default(),
+        claude_dir: dir("CLAUDE_CONFIG_DIR", ".claude")?,
+        codex_dir: dir("CODEX_HOME", ".codex")?,
+    })
+}
+
+fn check(ctx: &Context) -> Result<Done> {
+    let board = ctx.board()?;
+    let facts = tools::inspect(&environment()?, &ctx.cache, ctx.now);
+    let report = check::evaluate(&facts, &board);
+    let done = ctx.print(&board, serde_json::to_value(&report)?, |b, style| {
+        render::check(&report, b, style)
+    })?;
+    Ok(Done {
+        code: report.exit_code(),
+        ..done
     })
 }
 

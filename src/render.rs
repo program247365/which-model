@@ -2,10 +2,12 @@
 
 use crate::board::{is_available, Board, Cell, Health, Row, Standings};
 use crate::catalog::{Known, Lab};
+use crate::check::{Report as CheckReport, State, ToolReport};
 use crate::claims::{ClaimTable, Claims};
 use crate::rank::Score;
 use crate::signals::{Launch, Named, Report, Rumor, Stage};
 use crate::sources::Post;
+use crate::tools::is_older;
 use jiff::civil::Date;
 use jiff::tz::TimeZone;
 use jiff::Timestamp;
@@ -41,8 +43,19 @@ pub fn date(date: Date, now: Timestamp) -> String {
     date.strftime(format).to_string()
 }
 
+/// The day something was published. Many sources give only a date, which
+/// reads as midnight UTC, so a local time zone would show the day before.
 pub fn day(at: Timestamp, now: Timestamp) -> String {
-    date(at.to_zoned_datetime(TimeZone::UTC).date(), now)
+    day_in(at, now, TimeZone::UTC)
+}
+
+/// The day of something that happened on this machine.
+pub fn local_day(at: Timestamp, now: Timestamp) -> String {
+    day_in(at, now, TimeZone::system())
+}
+
+fn day_in(at: Timestamp, now: Timestamp, zone: TimeZone) -> String {
+    date(at.to_zoned_datetime(zone).date(), now)
 }
 
 /// "just now", "12m", "3h" or "5d".
@@ -407,6 +420,65 @@ pub fn rumors(rumors: &[Rumor], board: &Board, style: Style) -> String {
     out + &freshness(board, style)
 }
 
+/// A mark and a word for each state, so color is never needed.
+pub fn state(state: State) -> (&'static str, &'static str) {
+    match state {
+        State::Current => ("✓", "up to date"),
+        State::Tied => ("✓", "fine: tied with the best"),
+        State::NewOption => ("✓", "fine: something new is out"),
+        State::Behind => ("✗", "behind"),
+        State::Unknown => ("?", "couldn't fully check"),
+    }
+}
+
+/// "0.170.0 → 0.180.0", or just the version when it is the newest.
+pub fn versions(t: &ToolReport) -> String {
+    match (&t.installed, &t.latest) {
+        (Some(installed), Some(latest)) if is_older(installed, latest) => {
+            format!("{installed} → {latest}")
+        }
+        (Some(installed), _) => installed.clone(),
+        (None, _) => "version unknown".to_string(),
+    }
+}
+
+pub fn check(report: &CheckReport, board: &Board, style: Style) -> String {
+    let mut out = String::new();
+    if let Some(pick) = &report.pick {
+        writeln!(out, "Best for coding: {}", style.bold(pick)).unwrap();
+    }
+    out.push_str(&wrap(
+        &report.overall,
+        if report.pick.is_some() { "  " } else { "" },
+    ));
+    out.push('\n');
+    for t in &report.tools {
+        let (mark, word) = state(t.state);
+        let name = style.bold(t.tool);
+        writeln!(out, "{mark} {name}  {}  {word}", versions(t)).unwrap();
+        if let Some(model) = &t.in_use {
+            let from = t.in_use_from.as_deref().unwrap_or_default();
+            writeln!(out, "    Model: {model} ({from})").unwrap();
+        }
+        for note in &t.notes {
+            out.push_str(&wrap(&format!("{}.", capitalized(note)), "    "));
+        }
+        for fix in &t.fixes {
+            writeln!(out, "    To fix: {}", style.bold(fix)).unwrap();
+        }
+    }
+    if !report.tools.is_empty() {
+        out.push('\n');
+    }
+    out + &freshness(board, style)
+}
+
+fn capitalized(text: &str) -> String {
+    let mut chars = text.chars();
+    let first = chars.next().map(|c| c.to_uppercase().to_string());
+    first.unwrap_or_default() + chars.as_str()
+}
+
 fn price(value: f64) -> String {
     if value.fract() == 0.0 {
         format!("${value:.0}")
@@ -616,6 +688,13 @@ mod tests {
             assert!(out.contains(part), "{part}\n{out}");
         }
         assert!(!out.contains("Xhigh"), "{out}");
+    }
+
+    #[test]
+    fn the_users_own_times_are_local() {
+        let at = "2026-12-24T01:30:00Z".parse().unwrap();
+        let zone = TimeZone::fixed(jiff::tz::offset(-6));
+        assert_eq!(day_in(at, at, zone), "Dec 23");
     }
 
     #[test]

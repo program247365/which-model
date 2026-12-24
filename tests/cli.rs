@@ -223,3 +223,46 @@ fn a_closed_pipe_is_not_a_crash() {
     let out = child.wait_with_output().unwrap();
     assert_eq!(String::from_utf8_lossy(&out.stderr), "");
 }
+
+#[test]
+fn check_reports_each_tool_and_exits_1_when_behind() {
+    use std::os::unix::fs::PermissionsExt;
+    let home = Home::seeded();
+    assert_eq!(
+        home.run(&["check", "--offline"]).2,
+        0,
+        "no tools, no problem"
+    );
+    let bin = home.0.path().join("bin");
+    std::fs::create_dir(&bin).unwrap();
+    let tool = |name: &str, script: &str| {
+        let path = bin.join(name);
+        std::fs::write(&path, format!("#!/bin/sh\n{script}\n")).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    };
+    tool("codex", "echo codex-cli 0.170.0");
+    tool("claude", "echo '2.1.300 (Claude Code)' # claude-opus-5-6");
+    let set = |file: &str, text: &str| {
+        let path = home.0.path().join(file);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    };
+    set(".codex/config.toml", "model = \"gpt-6.3-astra\"");
+    set(".claude/settings.json", r#"{"model":"claude-opus-5-6"}"#);
+    let (out, err, code) = home.run(&["check", "--offline"]);
+    assert_eq!((code, err.as_str()), (1, ""), "{out}");
+    for part in [
+        "Best for coding: GPT-6.3 Astra (OpenAI)",
+        "after upgrading to 0.177.0 or later",
+        "✗ Codex",
+        "0.170.0 → 0.180.0",
+        "codex update",
+        "✓ Claude Code",
+    ] {
+        assert!(out.contains(part), "{part}\n{out}");
+    }
+    let (out, _, code) = home.run(&["check", "--json", "--offline"]);
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!((code, &v["schema_version"]), (1, &1.into()));
+    assert_eq!(v["tools"][1]["state"], "behind");
+}
