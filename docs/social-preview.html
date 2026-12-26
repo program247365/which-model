@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- Source of social-preview.png, GitHub's link card. To redo it, update the
+     ranking and date from `which-model top`, then take a 1280x640 screenshot. -->
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1280px; height: 640px; overflow: hidden; background: #171920; color: #dcdfe6;
+    font-family: "SF Mono", ui-monospace, Menlo, monospace; padding: 56px 60px;
+    display: grid; grid-template-columns: 500px 1fr; gap: 56px; }
+  .left { display: flex; flex-direction: column; justify-content: space-between; }
+  .name { font-size: 30px; color: #5bc0d3; font-weight: 600; }
+  .name i { font-style: normal; color: #6f7482; }
+  h1 { font: 700 68px/1.04 -apple-system, "SF Pro Display", sans-serif; letter-spacing: -0.025em; color: #fff; }
+  p { font: 400 30px/1.35 -apple-system, "SF Pro Display", sans-serif; color: #b3b8c4; }
+  .right { display: flex; flex-direction: column; gap: 34px; justify-content: space-between; }
+  .box { position: relative; border: 2px solid #6f7482; border-radius: 6px; padding: 30px 0 18px; }
+  .box > b { position: absolute; top: -17px; left: 22px; padding: 0 12px; background: #171920;
+    font-size: 24px; font-weight: 500; color: #9a9fac; }
+  .box > b.date { left: auto; right: 22px; }
+  .main { border: 3px solid #5bc0d3; flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
+  .main > b:first-child { color: #5bc0d3; font-weight: 700; }
+  .row { display: flex; font-size: 31px; line-height: 50px; padding: 0 28px; white-space: pre; }
+  .row span:first-child { width: 48px; color: #9a9fac; }
+  .top { background: #dcdfe6; color: #171920; font-weight: 700; margin: 0 8px; padding: 4px 20px; }
+  .top span:first-child { color: #171920; }
+  .tools .row { font-size: 27px; line-height: 44px; }
+  .tools em { font-style: normal; margin-left: auto; color: #9a9fac; }
+  .row span.ok:first-child { color: #7bc97f; } .row span.bad:first-child { color: #ec7272; }
+</style>
+<div class="left">
+  <div class="name"><i>$</i> which-model</div>
+  <h1>Which AI coding model is best right now?</h1>
+  <p>Ranked from public benchmarks.<br>Checked against your tools.</p>
+</div>
+<div class="right">
+  <div class="box main"><b>Ranking</b><b class="date">Dec 26, 2026</b>
+    <div class="row top"><span>1</span>GPT-6.3 Astra</div>
+    <div class="row"><span>2</span>Claude Opus 5.6</div>
+    <div class="row"><span>3</span>Claude Fable 5.2</div>
+    <div class="row"><span>4</span>Claude Opus 5.5</div>
+    <div class="row"><span>5</span>Gemini 4 Neon</div>
+  </div>
+  <div class="box tools"><b>Your tools</b>
+    <div class="row"><span class="ok">✓</span>Claude Code<em>up to date</em></div>
+    <div class="row"><span class="bad">✗</span>Codex<em>behind</em></div>
+  </div>
+</div>
